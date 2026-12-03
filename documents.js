@@ -3,7 +3,7 @@
 const DB="prax.documents.v1",STORE="documents",MAX_FILE=50*1024*1024,MAX_TEXT=5*1024*1024;
 let dbPromise,records=[],query="";
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const supported=new Set(["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/markdown","image/jpeg","image/png","image/webp"]);
 function openDB(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{if(!("indexedDB"in window))return reject(Error("This browser does not support local document storage."));const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE)){const st=d.createObjectStore(STORE,{keyPath:"id"});st.createIndex("addedAt","addedAt")}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error("Could not open local document storage."))});return dbPromise}
 async function all(){const d=await openDB();return new Promise((resolve,reject)=>{const r=d.transaction(STORE,"readonly").objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.addedAt.localeCompare(a.addedAt)));r.onerror=()=>reject(r.error)})}
