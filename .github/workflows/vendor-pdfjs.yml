@@ -1,0 +1,63 @@
+name: Vendor pinned PDF.js build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: Branch to add the pinned local PDF.js files to
+        required: true
+        default: work/prax-foundation
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-pdfjs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate target branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+          git check-ref-format --branch "$TARGET_BRANCH"
+
+      - name: Check out target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 1
+
+      - name: Download and verify PDF.js 6.5.438 legacy distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-legacy-dist.zip" \
+            --output /tmp/pdfjs-6.5.438-legacy-dist.zip
+          echo "55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844  /tmp/pdfjs-6.5.438-legacy-dist.zip" | sha256sum --check -
+          mkdir -p vendor/pdfjs
+          unzip -p /tmp/pdfjs-6.5.438-legacy-dist.zip build/pdf.mjs > vendor/pdfjs/pdf.mjs
+          unzip -p /tmp/pdfjs-6.5.438-legacy-dist.zip build/pdf.worker.mjs > vendor/pdfjs/pdf.worker.mjs
+          unzip -p /tmp/pdfjs-6.5.438-legacy-dist.zip LICENSE > vendor/pdfjs/LICENSE
+          test -s vendor/pdfjs/pdf.mjs
+          test -s vendor/pdfjs/pdf.worker.mjs
+          test -s vendor/pdfjs/LICENSE
+
+      - name: Commit vendor files to the selected branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.target_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/pdfjs/pdf.mjs vendor/pdfjs/pdf.worker.mjs vendor/pdfjs/LICENSE
+          if git diff --cached --quiet; then
+            echo "Pinned PDF.js vendor files are already present."
+            exit 0
+          fi
+          git commit -m "Vendor verified PDF.js 6.5.438 legacy build"
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
