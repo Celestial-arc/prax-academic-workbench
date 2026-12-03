@@ -22,7 +22,7 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Carbon Black, Forest Graphite, Carbon Arctic and Light Studio themes.
 - Browser-local persistence and JSON backup/restore.
 - Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.
-- Personal document library using IndexedDB for local file storage; TXT/Markdown extraction is segmented by headings and paragraphs with source locators, selected source segments can be handed to the optional AI workspace, and a portable JSON backup/restore flow preserves original files and extracted segments.
+- Personal document library using IndexedDB for local file storage; TXT/Markdown extraction is segmented by headings and paragraphs; DOCX paragraphs/headings and PPTX slide text are extracted locally with source locators. Selected source segments can be handed to the optional AI workspace, and a portable JSON backup/restore flow preserves original files, extracted segments and extraction metadata.
 - Preliminary document-intelligence alternatives research and extraction architecture notes in [docs/document-intelligence-research.md](docs/document-intelligence-research.md).
 - Responsive desktop and mobile layouts; Ctrl/Cmd+K quick open.
 
@@ -32,10 +32,10 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Assessment answers are collected, but automatic correctness marking is not implemented; written answers need manual marking. The assessment percentage is an answer-completion score, not a grade.
 - Background reminders and push notifications are not implemented.
 - No multi-user collaboration, authentication, server database, cloud sync, or native desktop/mobile packages.
-- The document library is local to one browser profile and is not encrypted at rest. Browser data can be cleared. A portable JSON library backup/restore is available but is capped at 20 MB total original file data per backup to limit browser memory pressure; keep original files and separate backups too. TXT/Markdown currently have deterministic section/paragraph segmentation; PDF/DOCX/PPTX/image readers and OCR are not implemented yet, so those files are stored but not text-extracted. Source locators for text files are headings/paragraphs, not page numbers.
+- The document library is local to one browser profile and is not encrypted at rest. Browser data can be cleared. A portable JSON library backup/restore is available but is capped at 20 MB total original file data per backup to limit browser memory pressure; keep original files and separate backups too. TXT/Markdown, DOCX and PPTX have local text extraction. DOCX extraction is paragraph/heading-based; PPTX extraction is slide/text-block-based. PDF and image readers/OCR are not implemented yet. The lightweight OOXML reader does not preserve full Office layout, speaker notes, SmartArt, chart labels or image text. Source locators are not page numbers.
 - Local AI requires a separately installed compatible local model server. Prax only connects to localhost/private-LAN addresses; browser CORS and network security rules may require configuration. No model is bundled or downloaded automatically.
 - Share-to-AI uses the device/browser share sheet when supported; external AI apps manage their own privacy and responses must be pasted back manually. The current handoff shares the visible workspace context as text, not source-file attachments.
-- The local AI bridge can receive selected TXT/Markdown source segments with their section/paragraph locators. It is still an early integration layer: PDF/DOCX/PPTX ingestion, page/slide citations, structured generated study objects, and approved question-bank records are not implemented.
+- The local AI bridge can receive selected TXT/Markdown source segments with their section/paragraph locators. It is still an early integration layer: PDF ingestion, page citations, structured generated study objects, and approved question-bank records are not implemented. DOCX paragraph and PPTX slide/text-block locators are included in the selected source context.
 - Google Fonts is an optional external font request; the app remains usable without it.
 
 ## Data
