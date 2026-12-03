@@ -145,3 +145,31 @@ The library integration must preserve the original PDF Blob and use the existing
 - A reduced vendor archive was prepared at `vendor/pdfjs/` containing `pdf.mjs`, its matching `pdf.worker.mjs`, and the Apache-2.0 licence. The archive deliberately excludes optional CMaps, standard-font data and WASM assets; some uncommon CID-font PDFs may have incomplete text extraction. OCR is not included.
 - **Repository integration remains incomplete until the vendor directory is committed to the branch.** The current GitHub file-content workflow can update text files but cannot directly transfer the binary archive from the conversation sandbox. Do not describe PDF extraction as ready for users until those two matching modules are present at the expected paths and browser tests pass.
 - Remaining validation: real browser loading of the module worker; Android Chrome and desktop Chromium/Firefox/Safari checks; multi-page PDFs; encrypted/password-protected PDFs; malformed PDFs; PDFs with CID fonts/CMaps; scanned PDFs; large/slow files; and IndexedDB backup/restore of PDF records.
+
+
+## 6. PDF.js implementation update — 3 December 2026
+
+### Implementation status
+- Prax now has a local-only PDF extraction adapter in `pdf.js`. It dynamically imports `vendor/pdfjs/pdf.mjs` and points PDF.js at the matching local `vendor/pdfjs/pdf.worker.mjs`; no CDN is used.
+- `documents.js` routes PDF uploads and extraction retries through this adapter. Each non-empty page becomes a source segment with a page locator (for example, `Page 3`), extraction method `pdfjs-text`, and an extraction timestamp.
+- PDF text extraction is capped at 2,000 pages and 20 MiB of extracted text per document. The existing 50 MiB file-size limit remains.
+- Password-protected and invalid PDFs produce explicit errors. A PDF with no selectable text is reported as likely scanned/image-only; OCR is not silently attempted.
+- The selected source text passed to the AI workspace includes page locators because it uses the same source-segment handoff path.
+
+### Build selection and validation
+- The supplied PDF.js 6.5.438 legacy distribution was selected rather than the modern build for a wider browser compatibility target. The core library and matching worker must always come from the same exact distribution.
+- Node 22.16 smoke test with the supplied two-page sample PDF: PDF.js parsed two pages and extracted selectable text from each, preserving page separation.
+- Node 22.16 smoke test with the supplied one-page scanned sample: PDF.js found zero text characters, correctly exercising the scanned-PDF detection path.
+- JavaScript syntax checks passed for the adapter and document-library integration.
+- These are parser smoke tests only. Real browser module-worker loading, Android Chrome, desktop browser and varied real-world PDF corpus tests remain pending. Node emitted optional canvas/DOMMatrix warnings unrelated to text extraction; rendering has not been tested.
+
+### Packaging requirement
+- The vendor archive is prepared separately and contains `vendor/pdfjs/pdf.mjs`, `vendor/pdfjs/pdf.worker.mjs`, the Apache-2.0 licence and installation notes.
+- Until the `vendor/` directory is actually committed into the repository, PDF extraction in a deployed Prax build will fail with an actionable missing-local-files message. The module adapter alone is not a complete deployed feature.
+- Optional CMaps, standard-font data and WASM assets are not bundled in the prepared minimal package. Uncommon PDFs may need those resources; validate before broad release.
+
+### Remaining validation
+1. Add the matching vendor directory to the repository and verify deployed relative paths.
+2. Run module-worker extraction in current Android Chrome and desktop Chromium/Firefox/Safari where supported.
+3. Test encrypted PDFs, malformed PDFs, large PDFs, rotated pages, multi-column text, ligatures, embedded fonts and non-Latin text.
+4. Evaluate optional OCR separately, with explicit user control, offline language data and device-performance measurements.
