@@ -21,7 +21,8 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Study task planner and completion tracking.
 - Carbon Black, Forest Graphite, Carbon Arctic and Light Studio themes.
 - Browser-local persistence and JSON backup/restore.
-- Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.\n- Personal document library using IndexedDB for local file storage; immediate plain-text extraction for TXT/Markdown and file records for PDF, DOCX, PPTX and common images.
+- Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.
+- Personal document library using IndexedDB for local file storage; immediate plain-text extraction for TXT/Markdown and file records for PDF, DOCX, PPTX and common images.
 - Responsive desktop and mobile layouts; Ctrl/Cmd+K quick open.
 
 ## Important limitations
@@ -29,7 +30,8 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Browser storage can be cleared. Export backups regularly.
 - Assessment answers are collected, but automatic correctness marking is not implemented; written answers need manual marking. The assessment percentage is an answer-completion score, not a grade.
 - Background reminders and push notifications are not implemented.
-- No multi-user collaboration, authentication, server database, cloud sync, or native desktop/mobile packages.\n- The document library is local to one browser profile and is not encrypted at rest. Browser data can be cleared. PDF/DOCX/PPTX/image OCR readers are not implemented yet; those files are stored but not text-extracted. Keep original files and separate backups.
+- No multi-user collaboration, authentication, server database, cloud sync, or native desktop/mobile packages.
+- The document library is local to one browser profile and is not encrypted at rest. Browser data can be cleared. PDF/DOCX/PPTX/image OCR readers are not implemented yet; those files are stored but not text-extracted. Keep original files and separate backups.
 - Local AI requires a separately installed compatible local model server. Prax only connects to localhost/private-LAN addresses; browser CORS and network security rules may require configuration. No model is bundled or downloaded automatically.
 - Share-to-AI uses the device/browser share sheet when supported; external AI apps manage their own privacy and responses must be pasted back manually. The current handoff shares the visible workspace context as text, not source-file attachments.
 - The local AI bridge is an early integration layer, not a complete document-grounded AI pipeline. It does not yet ingest PDFs/DOCX/PPTX, preserve page citations, or generate approved question-bank records.
