@@ -11,3 +11,7 @@
 .prax-source-segment:last-child{border-bottom:0}
 .prax-source-locator{font:9px 'DM Mono';letter-spacing:.35px;text-transform:uppercase;color:var(--blue);margin-bottom:7px}
 .prax-source-segment p{font-size:11px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--text)}
+
+/* Portable document-library backup controls */
+.prax-doc-toolbar #docBackup,.prax-doc-toolbar #docRestore{white-space:nowrap}
+@media(max-width:650px){.prax-doc-toolbar #docBackup,.prax-doc-toolbar #docRestore{width:100%}}
