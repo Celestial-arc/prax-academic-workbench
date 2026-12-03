@@ -20,7 +20,8 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Question bank CRUD and basic assessment creation/attempt workflow.
 - Study task planner and completion tracking.
 - Carbon Black, Forest Graphite, Carbon Arctic and Light Studio themes.
-- Browser-local persistence and JSON backup/restore.\n- Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.
+- Browser-local persistence and JSON backup/restore.
+- Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.
 - Responsive desktop and mobile layouts; Ctrl/Cmd+K quick open.
 
 ## Important limitations
@@ -28,7 +29,10 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Browser storage can be cleared. Export backups regularly.
 - Assessment answers are collected, but automatic correctness marking is not implemented; written answers need manual marking. The assessment percentage is an answer-completion score, not a grade.
 - Background reminders and push notifications are not implemented.
-- No multi-user collaboration, authentication, server database, cloud sync, file attachment storage, or native desktop/mobile packages.\n- Local AI requires a separately installed compatible local model server. Prax only connects to localhost/private-LAN addresses; browser CORS and network security rules may require configuration. No model is bundled or downloaded automatically.\n- Share-to-AI uses the device/browser share sheet when supported; external AI apps manage their own privacy and responses must be pasted back manually. The current handoff shares the visible workspace context as text, not source-file attachments.\n- The local AI bridge is an early integration layer, not a complete document-grounded AI pipeline. It does not yet ingest PDFs/DOCX/PPTX, preserve page citations, or generate approved question-bank records.
+- No multi-user collaboration, authentication, server database, cloud sync, file attachment storage, or native desktop/mobile packages.
+- Local AI requires a separately installed compatible local model server. Prax only connects to localhost/private-LAN addresses; browser CORS and network security rules may require configuration. No model is bundled or downloaded automatically.
+- Share-to-AI uses the device/browser share sheet when supported; external AI apps manage their own privacy and responses must be pasted back manually. The current handoff shares the visible workspace context as text, not source-file attachments.
+- The local AI bridge is an early integration layer, not a complete document-grounded AI pipeline. It does not yet ingest PDFs/DOCX/PPTX, preserve page citations, or generate approved question-bank records.
 - Google Fonts is an optional external font request; the app remains usable without it.
 
 ## Data
