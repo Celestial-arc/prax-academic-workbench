@@ -104,3 +104,34 @@ The first Office reader has been implemented in Prax as a small browser-native O
 - Whether the native OOXML extractor should be supplemented by Mammoth or a more complete PPTX parser.
 
 **PDF remains unimplemented.** PDF.js is the selected candidate, but it must be bundled with a matching worker and tested locally. Scanned-PDF OCR remains a separate optional stage, not silently mixed into ordinary text extraction.
+
+
+## 8. PDF.js release pin and dependency verification — 3 December 2026
+
+The current upstream stable release is **PDF.js 6.5.438** (released 1 November 2026). The npm distribution reports Apache-2.0, zero runtime dependencies, and 6.5.438 as the latest tag. Mozilla's getting-started page also identifies 6.5.438 as the current stable prebuilt release.
+
+- npm package/version/licence: https://www.npmjs.com/package/pdfjs-dist
+- Mozilla stable release: https://github.com/mozilla/pdf.js/releases/tag/v6.5.438
+- Mozilla getting started: https://mozilla.github.io/pdf.js/getting_started/
+- Release archive metadata: the 6.5 MB generic distribution is listed with SHA-256 `fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1` by the SourceForge mirror. Treat this as a verification checksum, not as proof that the mirror is an upstream publisher.
+
+### Security and compatibility note
+
+A third-party advisory index reports CVE-2026-16633 (arbitrary JavaScript execution when opening a malicious PDF) as affecting versions >=5.6.83 and <6.2.108, with the fix in 6.2.108. The selected 6.5.438 release is outside that affected range. This does not eliminate the general risk of parsing untrusted PDFs; keep PDF.js updated and do not enable PDF scripting or execute document actions in Prax.
+
+The 6.5.438 release notes include API-minor changes to rendering and text-layer behavior, so the integration should use only the documented display API needed for text extraction and be tested against the exact pinned worker. Never mix versions of the main module and worker.
+
+### Implementation gate — dependency not yet vendored
+
+The exact upstream prebuilt archive and matching worker still need to be placed in the repository as locally served assets. Runtime CDN loading is not acceptable. The current execution environment could not retrieve the npm/GitHub release archive, so no binary has been committed and PDF extraction remains **not implemented**. Do not add a loader that silently depends on a missing file or remote CDN.
+
+When the archive is available, pin and record its checksum, include the matching main module and worker plus any required CMaps/standard-font/WASM assets, retain the upstream licence notices, and add a small adapter that:
+1. loads only the locally bundled matching PDF.js build;
+2. extracts text page-by-page using `getDocument`, `getPage` and `getTextContent`;
+3. stores one source segment per page with locator type `page`, locator `Page N`, extraction method `pdfjs-6.5.438`, and timestamp;
+4. treats an encrypted/password-protected file as a clear failed extraction state rather than repeatedly prompting or storing a password;
+5. marks pages with no extractable text as empty/scanned candidates, without claiming OCR has occurred;
+6. bounds page count, text size, processing time and memory pressure, and always destroys the PDF loading task/document after extraction;
+7. validates text-native, mixed, scanned, malformed, truncated and encrypted PDFs, including page numbering and repeatability.
+
+The library integration must preserve the original PDF Blob and use the existing IndexedDB source-segment store. OCR remains a separately requested operation with separately supplied local language assets.
