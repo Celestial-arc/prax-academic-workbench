@@ -22,7 +22,7 @@ Open `index.html` in a modern browser. For the best experience, use a local stat
 - Carbon Black, Forest Graphite, Carbon Arctic and Light Studio themes.
 - Browser-local persistence and JSON backup/restore.
 - Optional AI workspace: local compatible model connection (user-configured) and device Share handoff to installed AI apps. No paid hosted API, API key or MCP dependency.
-- Personal document library using IndexedDB for local file storage; immediate plain-text extraction for TXT/Markdown and file records for PDF, DOCX, PPTX and common images.
+- Personal document library using IndexedDB for local file storage; immediate plain-text extraction for TXT/Markdown and file records for PDF, DOCX, PPTX and common images.\n- Preliminary document-intelligence alternatives research and extraction architecture notes in [docs/document-intelligence-research.md](docs/document-intelligence-research.md).
 - Responsive desktop and mobile layouts; Ctrl/Cmd+K quick open.
 
 ## Important limitations
