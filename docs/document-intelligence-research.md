@@ -92,6 +92,11 @@ The first Office reader has been implemented in Prax as a small browser-native O
 - The selected document handoff carries the extracted text segments and their locators.
 - The document-library backup preserves extracted segments and extraction metadata.
 
+**Smoke-test evidence (3 December 2026)**
+- Generated a small DOCX containing two heading levels and paragraphs, then extracted it through the new reader. Heading labels and paragraph text were returned.
+- Generated a two-slide PPTX with text in title, body and text-box shapes, then extracted it in slide order with text-block locators.
+- The test used Node's ZIP/decompression APIs and a lightweight XML DOM shim. It validates ZIP traversal, decompression and the reader's OOXML mapping for those fixtures, but it is not a browser integration test and does not establish compatibility with arbitrary Office files.
+
 **Still requiring real-device/document validation**
 - Compatibility of `DecompressionStream("deflate-raw")` across the full browser/device range Prax intends to support.
 - Accuracy across complex DOCX/PPTX files created by Microsoft Office, LibreOffice, Google Slides and mobile editors.
