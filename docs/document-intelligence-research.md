@@ -1,6 +1,7 @@
 # Prax document intelligence — alternatives and preliminary decision
 
 **Research reviewed:** 3 December 2026  
+**Implementation review:** 3 December 2026
 **Status:** Preliminary research / architecture not yet locked  
 **Scope:** User-owned learning materials, local extraction, source provenance, AI-assisted study outputs, storage and privacy.
 
@@ -64,3 +65,37 @@ Before choosing parser versions or shipping them, test a representative corpus:
 - images with clean print, skew, low contrast and multiple languages.
 
 Record extraction completeness, page/slide mapping accuracy, processing time, memory use, mobile performance, licence obligations and failure handling. Keep original files untouched and make extraction repeatable.
+
+## 7. Implementation update — native OOXML reader and parser selection
+
+The first Office reader has been implemented in Prax as a small browser-native OOXML ZIP/XML extractor. It introduces no remote API, package manager, third-party runtime bundle or recurring service dependency.
+
+- **DOCX:** reads `word/document.xml` and paragraph styles, producing heading/paragraph source segments. It preserves inline run order, but does not reproduce pagination or full Word layout.
+- **PPTX:** follows the presentation's slide order and extracts text blocks from slide XML, assigning slide/text-block locators.
+- **Safety boundaries:** rejects encrypted ZIP entries, ZIP64 files, unsupported compression, oversized archive entries and archives whose expanded content exceeds a fixed limit. The reader extracts XML text only; it does not execute document macros or render embedded content.
+- **Known omissions:** DOCX headers/footers, footnotes, comments, tracked changes, floating text boxes and pagination are not represented. PPTX speaker notes, SmartArt semantics, chart labels, embedded objects and text inside images are not extracted. Images require a separate, explicit OCR stage.
+- **Provenance:** extracted segments retain the source document ID, locator type/value, extraction method and timestamp. Extraction method and warnings are included in the portable document-library backup.
+
+### Updated library comparison
+
+| Library | Current evidence | Decision |
+|---|---|---|
+| PDF.js / `pdfjs-dist` | npm lists version 6.5.438, Apache-2.0, and Mozilla describes it as a browser PDF parser/renderer. [npm package](https://www.npmjs.com/package/pdfjs-dist) · [Mozilla releases](https://github.com/mozilla/pdf.js/releases) | Still the preferred PDF candidate. Do not load from a CDN at runtime; vendor a pinned, tested build and its matching worker locally before enabling extraction. |
+| Mammoth.js | npm lists version 1.13.0 under BSD-2-Clause. Its browser API accepts an ArrayBuffer and supports raw-text extraction. [npm package](https://www.npmjs.com/package/mammoth) · [API types](https://github.com/mwilliamson/mammoth.js/blob/master/lib/index.d.ts) | Retain as a possible alternative/fallback for richer DOCX extraction, but not necessary for the initial text-only path. |
+| `@fefeding/ppt-parser` | Repository documents browser support and MIT licensing. A third-party npm package index reports a 17.4 MB package size and very low weekly downloads at review time. [Repository](https://github.com/fefeding/pptx-parser) · [Package size/metadata](https://npm.io/package/%40fefeding/ppt-parser) | Do not bundle by default: package footprint and limited adoption are poor fits for a lightweight browser-first app until real-deck testing proves the value. The native OOXML text extractor is narrower but has no added runtime dependency. |
+
+### Facts versus assumptions after implementation
+
+**Verified by source inspection and code checks**
+- The reader uses browser ZIP decompression and XML parsing APIs rather than uploading documents to a service.
+- DOCX and PPTX extraction records are stored alongside the original file in IndexedDB.
+- The selected document handoff carries the extracted text segments and their locators.
+- The document-library backup preserves extracted segments and extraction metadata.
+
+**Still requiring real-device/document validation**
+- Compatibility of `DecompressionStream("deflate-raw")` across the full browser/device range Prax intends to support.
+- Accuracy across complex DOCX/PPTX files created by Microsoft Office, LibreOffice, Google Slides and mobile editors.
+- Performance and memory use on lower-powered Android devices.
+- Whether the native OOXML extractor should be supplemented by Mammoth or a more complete PPTX parser.
+
+**PDF remains unimplemented.** PDF.js is the selected candidate, but it must be bundled with a matching worker and tested locally. Scanned-PDF OCR remains a separate optional stage, not silently mixed into ordinary text extraction.
