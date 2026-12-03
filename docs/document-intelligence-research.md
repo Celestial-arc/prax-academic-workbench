@@ -135,3 +135,13 @@ When the archive is available, pin and record its checksum, include the matching
 7. validates text-native, mixed, scanned, malformed, truncated and encrypted PDFs, including page numbering and repeatability.
 
 The library integration must preserve the original PDF Blob and use the existing IndexedDB source-segment store. OCR remains a separately requested operation with separately supplied local language assets.
+
+
+## 6. PDF.js integration update — 3 December 2026
+
+- The user supplied both the standard and legacy PDF.js 6.5.438 distribution archives. Both were inspected. The legacy distribution was selected for Prax's broad-browser compatibility target; its matching main module and worker are kept as a pair.
+- `pdf.js` now provides lazy loading of the local PDF.js module, same-origin module-worker configuration, page-by-page text extraction, page-number source locators, password/invalid-file error messages, a 2,000-page safety ceiling and a 20 MB extracted-text ceiling. `documents.js` routes PDF uploads and retries through this module; `index.html` loads it before the document library.
+- A two-page text-native PDF smoke fixture was extracted with the supplied legacy build under Node 22.16. The test returned the expected text separately for Page 1 and Page 2. This is a parser smoke test, not browser/device validation.
+- A reduced vendor archive was prepared at `vendor/pdfjs/` containing `pdf.mjs`, its matching `pdf.worker.mjs`, and the Apache-2.0 licence. The archive deliberately excludes optional CMaps, standard-font data and WASM assets; some uncommon CID-font PDFs may have incomplete text extraction. OCR is not included.
+- **Repository integration remains incomplete until the vendor directory is committed to the branch.** The current GitHub file-content workflow can update text files but cannot directly transfer the binary archive from the conversation sandbox. Do not describe PDF extraction as ready for users until those two matching modules are present at the expected paths and browser tests pass.
+- Remaining validation: real browser loading of the module worker; Android Chrome and desktop Chromium/Firefox/Safari checks; multi-page PDFs; encrypted/password-protected PDFs; malformed PDFs; PDFs with CID fonts/CMaps; scanned PDFs; large/slow files; and IndexedDB backup/restore of PDF records.
