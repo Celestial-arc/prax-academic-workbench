@@ -173,3 +173,13 @@ The library integration must preserve the original PDF Blob and use the existing
 2. Run module-worker extraction in current Android Chrome and desktop Chromium/Firefox/Safari where supported.
 3. Test encrypted PDFs, malformed PDFs, large PDFs, rotated pages, multi-column text, ligatures, embedded fonts and non-Latin text.
 4. Evaluate optional OCR separately, with explicit user control, offline language data and device-performance measurements.
+
+
+## 9. PDF.js vendor commit verification — 4 December 2026
+
+- The manual GitHub Actions workflow **Vendor pinned PDF.js build** completed successfully (run [47395827012](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47395827012)). It checked out `work/prax-foundation`, downloaded the PDF.js 6.5.438 legacy distribution, and verified the archive against the pinned SHA-256 before extraction.
+- The workflow committed the matching files to `work/prax-foundation` in commit `40ece164` (`Vendor verified PDF.js 6.5.438 legacy build`): `vendor/pdfjs/pdf.mjs`, `vendor/pdfjs/pdf.worker.mjs`, and `vendor/pdfjs/LICENSE`.
+- Repository reads independently confirmed all three files exist on the branch and are non-empty. The main module and worker are approximately 1.10 MB and 2.44 MB respectively; the licence is approximately 10 KB.
+- The existing browser application wiring was reviewed: `index.html` loads `pdf.js` before `documents.js`; the adapter lazily imports the local module, configures the same-origin matching worker, extracts selectable text page by page, and returns `Page N` locators. PDF upload and retry paths call this adapter and preserve the original file in IndexedDB.
+- **Validation status: dependency installation and repository wiring verified; real browser integration is not yet verified.** The available execution environment could not reach GitHub or launch the deployed branch in a browser. Do not treat the PDF feature as release-validated until a browser run confirms worker loading, page extraction, IndexedDB persistence and source-locator display.
+- Remaining tests: Android Chrome and desktop Chromium/Firefox/Safari; multi-page and mixed text/image PDFs; encrypted/password-protected and malformed files; non-Latin/CID-font PDFs; large/slow documents; and retry/backup/restore behavior. Scanned PDFs remain unsupported until a separately scoped OCR implementation is selected and tested.
