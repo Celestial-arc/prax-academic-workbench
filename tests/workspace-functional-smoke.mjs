@@ -35,6 +35,39 @@ try {
   const notes = "A function is a reusable block of code. Parameters receive values from the caller.";
   await page.locator("#notes").fill(notes);
   await page.locator("#saveNotes").click();
+  // Restore a validated workspace backup, then prove history is reset and rebased.
+  const restoreCandidate = await page.evaluate(() => {
+    const current = JSON.parse(localStorage.getItem("prax.workbench.v03"));
+    current.semester = "Restored Semester";
+    return current;
+  });
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#file").setInputFiles({
+    name: "prax-restore-test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(restoreCandidate))
+  });
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem("prax.workbench.v03")).semester === "Restored Semester"
+  );
+  await page.keyboard.press("Control+z");
+  const afterRestoreUndo = await page.evaluate(() => JSON.parse(localStorage.getItem("prax.workbench.v03")));
+  if (afterRestoreUndo.semester !== "Restored Semester") {
+    throw new Error("Undo history from before restore was not cleared.");
+  }
+
+  // A new edit after restore must undo back to the restored snapshot, not pre-restore data.
+  await page.locator("#addCourse").click();
+  await page.locator("#name").fill("Post Restore Course");
+  await page.locator("#code").fill("PRC101");
+  await submitModal();
+  await page.keyboard.press("Control+z");
+  const afterNewEditUndo = await page.evaluate(() => JSON.parse(localStorage.getItem("prax.workbench.v03")));
+  if (afterNewEditUndo.semester !== "Restored Semester" ||
+      afterNewEditUndo.courses.some(c => c.name === "Post Restore Course")) {
+    throw new Error("Undo after restore did not return to the restored workspace snapshot.");
+  }
+
   await page.reload({ waitUntil: "networkidle" });
   await page.locator('[data-topic]').filter({ hasText: "Functions and Parameters" }).click();
   if (await page.locator("#notes").inputValue() !== notes) {
