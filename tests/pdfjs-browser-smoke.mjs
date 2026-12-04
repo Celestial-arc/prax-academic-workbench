@@ -240,7 +240,7 @@ try {
   }
   const restoredDocxRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-office-smoke.docx" });
   await restoredDocxRow.waitFor({ state: "visible", timeout: 15000 });
-  if (!(await restoredDocxRow.innerText()).includes("3 source segments")) {
+  if (!(await restoredDocxRow.innerText()).includes("5 source segments")) {
     throw new Error("Backup restore did not preserve DOCX paragraph/heading segments.");
   }
   const restoredPptxRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-slides-smoke.pptx" });
@@ -252,6 +252,11 @@ try {
   await restoredMalformedRow.waitFor({ state: "visible", timeout: 15000 });
   if (!(await restoredMalformedRow.innerText()).includes("Extraction failed")) {
     throw new Error("Backup restore did not preserve the malformed DOCX failure state.");
+  }
+  const restoredInvalidXmlRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-invalid-xml.docx" });
+  await restoredInvalidXmlRow.waitFor({ state: "visible", timeout: 15000 });
+  if (!(await restoredInvalidXmlRow.innerText()).includes("Extraction failed")) {
+    throw new Error("Backup restore did not preserve the malformed XML document failure state.");
   }
   await restoreContext.close();
 
