@@ -35,7 +35,6 @@ function makeTwoPagePdf() {
 try {
   await page.goto(baseURL, { waitUntil: "networkidle" });
   await page.locator('[data-view="documents"]').click();
-  await page.locator("#docFiles").waitFor();
   await page.locator("#docFiles").setInputFiles({
     name: "prax-two-page-smoke.pdf",
     mimeType: "application/pdf",
