@@ -52,7 +52,7 @@ try {
   // Complete the four revision passes in order and verify mastered state.
   await page.locator('[data-view="revision"]').click();
   for (const pass of [0, 1, 2, 3]) {
-    await page.locator('[data-pass]').filter({ has: page.locator("text=" + (pass + 1)) }).first().click();
+    await page.locator(`[data-pass$=":${pass}"]`).click();
   }
   const mastered = await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem("prax.workbench.v03"));
