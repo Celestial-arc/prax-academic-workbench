@@ -131,6 +131,38 @@ try {
   if (afterDuplicateIds !== beforeInvalidRestore) {
     throw new Error("Duplicate-ID backup changed the active workspace.");
   }
+
+  // Assessment attempt collections must be structurally valid before a backup is accepted.
+  const malformedAttemptsBackup = await page.evaluate(() => {
+    const candidate = JSON.parse(localStorage.getItem("prax.workbench.v03"));
+    candidate.assessments.push({
+      id: "malformed-attempt-assessment",
+      title: "Malformed attempt fixture",
+      qids: [],
+      attempts: "not-an-array"
+    });
+    return candidate;
+  });
+  previousToast = await page.locator("#toast").textContent();
+  await page.locator("#file").setInputFiles({
+    name: "prax-malformed-attempts.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(malformedAttemptsBackup))
+  });
+  await page.waitForFunction(previous => {
+    const toast = document.querySelector("#toast");
+    return toast?.classList.contains("show") &&
+      toast.textContent.includes("Assessment attempts must be a list") &&
+      toast.textContent !== previous;
+  }, previousToast);
+  const afterMalformedAttempts = await page.evaluate(() =>
+    localStorage.getItem("prax.workbench.v03")
+  );
+  if (afterMalformedAttempts !== beforeInvalidRestore) {
+    throw new Error("Malformed assessment attempts backup changed the active workspace.");
+  }
+  console.log("PASS: malformed assessment attempt collections are rejected without data loss.");
+
   console.log("PASS: malformed JSON, invalid schema and duplicate-ID backups are rejected without data loss.");
 
   await page.reload({ waitUntil: "networkidle" });
