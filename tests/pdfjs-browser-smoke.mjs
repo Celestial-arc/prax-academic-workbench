@@ -128,6 +128,20 @@ try {
     mimeType: "application/json",
     buffer: backupBuffer
   });
+  const restoredDbDiagnostic = await restorePage.evaluate(async () => await new Promise((resolve, reject) => {
+    const request = indexedDB.open("prax.documents.v1", 2);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(["documents", "segments"], "readonly");
+      const docs = tx.objectStore("documents").getAll();
+      const segments = tx.objectStore("segments").getAll();
+      tx.oncomplete = () => resolve({ documents: docs.result.map(d => ({ id: d.id, name: d.name, segmentCount: d.segmentCount })), segments: segments.result.map(s => ({ documentId: s.documentId, locator: s.locator, text: s.text.slice(0, 30) })) });
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  console.log("RESTORED INDEXEDDB DIAGNOSTIC:", JSON.stringify(restoredDbDiagnostic));
+
   const restoredRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-two-page-smoke.pdf" });
   await restoredRow.waitFor({ state: "visible", timeout: 30000 });
   if (!(await restoredRow.innerText()).includes("2 source segments")) {
