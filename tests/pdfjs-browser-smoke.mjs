@@ -73,13 +73,13 @@ try {
 
   const docxRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-office-smoke.docx" });
   await docxRow.waitFor({ state: "visible", timeout: 30000 });
-  if (!(await docxRow.innerText()).includes("3 source segments")) {
+  if (!(await docxRow.innerText()).includes("5 source segments")) {
     throw new Error("DOCX did not produce the expected three paragraph/heading segments: " + await docxRow.innerText());
   }
   await docxRow.getByRole("button", { name: "Open" }).click();
   await page.locator("#modal").waitFor({ state: "visible" });
   const docxText = (await page.locator("#modal").innerText()).toLowerCase();
-  for (const expected of ["software engineering foundations", "requirements describe what a system must do", "architecture defines the system structure", "section · software engineering foundations"]) {
+  for (const expected of ["software engineering foundations", "requirements describe what a system must do", "architecture defines the system structure", "verify requirements with tests", "database design belongs in the data layer", "section · software engineering foundations"]) {
     if (!docxText.includes(expected)) throw new Error("DOCX extraction is missing expected heading/paragraph content or locator: " + expected);
   }
   await page.locator("#docPreviewClose").click();
@@ -117,6 +117,25 @@ try {
   await page.locator("#docDownload").waitFor({ state: "visible" });
   await page.locator("#docPreviewClose").click();
   console.log("PASS: malformed DOCX fails safely, preserves the original and reports a clear error.");
+
+  await page.locator("#docFiles").setInputFiles({
+    name: "prax-invalid-xml.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: await readFile("tests/generated-office-fixtures/prax-invalid-xml.docx")
+  });
+  const invalidXmlRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-invalid-xml.docx" });
+  await invalidXmlRow.waitFor({ state: "visible", timeout: 30000 });
+  if (!(await invalidXmlRow.innerText()).includes("Extraction failed")) {
+    throw new Error("DOCX with malformed XML was not marked as an extraction failure.");
+  }
+  await invalidXmlRow.getByRole("button", { name: "Open" }).click();
+  const invalidXmlText = (await page.locator("#modal").innerText()).toLowerCase();
+  if (!invalidXmlText.includes("invalid xml")) {
+    throw new Error("Malformed Office XML did not provide a clear error. Actual: " + invalidXmlText);
+  }
+  await page.locator("#docDownload").waitFor({ state: "visible" });
+  await page.locator("#docPreviewClose").click();
+  console.log("PASS: valid ZIP with malformed Office XML fails safely and preserves the original.");
 
   await page.locator("#docFiles").setInputFiles({
     name: "prax-two-page-smoke.pdf",
