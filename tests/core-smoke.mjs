@@ -83,6 +83,48 @@ async function checkCorruptWorkspaceRecovery() {
     throw new Error("A normal save overwrote or lost the preserved malformed workspace recovery copy.");
   }
   await context.close();
+
+  const schemaContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const schemaPage = await schemaContext.newPage();
+  const invalidSchema = JSON.stringify({ courses: [], questions: [] });
+  await schemaPage.addInitScript(value => {
+    localStorage.setItem("prax.workbench.v03", value);
+  }, invalidSchema);
+  await schemaPage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const schemaStorage = await schemaPage.evaluate(() => ({
+    primary: localStorage.getItem("prax.workbench.v03"),
+    recovery: localStorage.getItem("prax.workbench.v03.recovery")
+  }));
+  if (schemaStorage.primary !== invalidSchema || schemaStorage.recovery !== invalidSchema) {
+    throw new Error("Structurally invalid startup workspace was not preserved in recovery storage.");
+  }
+  await schemaContext.close();
+}
+
+async function checkSaveFailureRollback() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const before = await page.evaluate(() => localStorage.getItem("prax.workbench.v03"));
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "prax.workbench.v03") throw new DOMException("Quota exceeded", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator("#homeAdd").click();
+  await page.locator("#name").fill("Must Not Persist");
+  await page.locator("#code").fill("MNP101");
+  await page.locator("#submit").click();
+  if (!(await page.locator("#modal").isVisible())) {
+    throw new Error("The edit dialog closed even though workspace persistence failed.");
+  }
+  const after = await page.evaluate(() => localStorage.getItem("prax.workbench.v03"));
+  if (after !== before || (await page.locator("#view").innerText()).includes("Must Not Persist")) {
+    throw new Error("A failed save left an unpersisted edit visible or changed stored workspace data.");
+  }
+  await context.close();
 }
 
 async function checkMobileWorkflow() {
@@ -146,6 +188,7 @@ try {
   await checkViewport("mobile", { width: 390, height: 844 });
   await checkMobileWorkflow();
   await checkCorruptWorkspaceRecovery();
+  await checkSaveFailureRollback();
 } finally {
   await browser.close();
 }
@@ -159,4 +202,5 @@ console.log("PASS: Overview rendered on desktop and mobile.");
 console.log("PASS: every registered navigation destination rendered expected content.");
 console.log("PASS: no uncaught browser runtime errors.");
 console.log("PASS: no horizontal page overflow at tested viewport sizes.");
-console.log("PASS: malformed startup workspace is preserved before normal saves.");
+console.log("PASS: malformed JSON and invalid-schema startup workspaces are preserved for recovery.");
+console.log("PASS: failed local-storage writes do not close dialogs or leave unpersisted edits in the workspace.");
