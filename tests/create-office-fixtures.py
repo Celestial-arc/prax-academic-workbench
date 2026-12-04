@@ -10,6 +10,8 @@ def write_docx(path):
 <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Software Engineering Foundations</w:t></w:r></w:p>
 <w:p><w:r><w:t>Requirements describe what a system must do.</w:t></w:r></w:p>
 <w:p><w:r><w:t>Architecture defines the system structure.</w:t></w:r></w:p>
+<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>Verify requirements with tests.</w:t></w:r></w:p>
+<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Database design belongs in the data layer.</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
 </w:body></w:document>"""
     styles = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -46,3 +48,7 @@ print("Generated DOCX and PPTX browser-test fixtures.")
 
 # A deliberately invalid archive must fail safely rather than crash the upload flow.
 (ROOT / "prax-malformed.docx").write_bytes(b"PK\\x03\\x04not-a-valid-office-zip")
+
+# A valid ZIP container with malformed XML must produce a readable extraction error.
+with ZipFile(ROOT / "prax-invalid-xml.docx", "w", ZIP_DEFLATED) as archive:
+    archive.writestr("word/document.xml", "<w:document><w:body><w:p></w:body></w:document>")
