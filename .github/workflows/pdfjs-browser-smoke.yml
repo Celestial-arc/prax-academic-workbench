@@ -1,0 +1,56 @@
+name: PDF.js browser smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/prax-foundation
+    paths:
+      - "pdf.js"
+      - "documents.js"
+      - "index.html"
+      - "vendor/pdfjs/**"
+      - "tests/**"
+      - ".github/workflows/pdfjs-browser-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfjs-browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/prax-http.log 2>&1 &
+          echo $! > /tmp/prax-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/prax-http.log
+          exit 1
+
+      - name: Test PDF upload, page locators and IndexedDB persistence
+        run: node tests/pdfjs-browser-smoke.mjs
