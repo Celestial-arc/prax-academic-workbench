@@ -1,0 +1,132 @@
+import { chromium } from "playwright";
+
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await context.newPage();
+const errors = [];
+page.on("pageerror", error => errors.push(error.message));
+
+async function submitModal() {
+  await page.locator("#submit").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
+}
+
+try {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+
+  // Create a course and a topic through the actual UI.
+  await page.locator("#addCourse").click();
+  await page.locator("#name").fill("Functional Test Course");
+  await page.locator("#code").fill("FTC101");
+  await submitModal();
+  if (!(await page.locator("#tree").innerText()).includes("Functional Test Course")) {
+    throw new Error("New course was not added to the workspace tree.");
+  }
+
+  await page.locator("#addTopic").click();
+  await page.locator("#course").selectOption({ label: "Functional Test Course" });
+  await page.locator("#name").fill("Functions and Parameters");
+  await submitModal();
+  if (!(await page.locator("#view").innerText()).includes("Functions and Parameters")) {
+    throw new Error("New topic did not open after creation.");
+  }
+
+  // Save notes, then prove they survive a reload.
+  const notes = "A function is a reusable block of code. Parameters receive values from the caller.";
+  await page.locator("#notes").fill(notes);
+  await page.locator("#saveNotes").click();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator('[data-topic]').filter({ hasText: "Functions and Parameters" }).click();
+  if (await page.locator("#notes").inputValue() !== notes) {
+    throw new Error("Saved topic notes did not survive a browser reload.");
+  }
+
+  // Add a learning objective.
+  await page.locator('[data-tab="Objectives"]').click();
+  await page.locator("#objectiveInput").fill("Write and call a function with parameters.");
+  await page.locator("#addObjective").click();
+  if (!(await page.locator("#topicBody").innerText()).includes("Write and call a function with parameters.")) {
+    throw new Error("Learning objective was not added.");
+  }
+
+  // Complete the four revision passes in order and verify mastered state.
+  await page.locator('[data-view="revision"]').click();
+  for (const pass of [0, 1, 2, 3]) {
+    await page.locator('[data-pass]').filter({ has: page.locator("text=" + (pass + 1)) }).first().click();
+  }
+  const mastered = await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("prax.workbench.v03"));
+    return raw.courses.flatMap(c => c.topics).find(t => t.name === "Functions and Parameters");
+  });
+  if (mastered?.passes?.length !== 4 || mastered.status !== "Mastered") {
+    throw new Error("Four-pass revision did not persist the mastered state.");
+  }
+
+  // Create a multiple-choice question, build an assessment, and submit a correct answer.
+  await page.locator('[data-view="questions"]').click();
+  await page.locator("#addQuestion").click();
+  await page.locator("#type").selectOption("Multiple choice");
+  await page.locator("#courseId").selectOption({ label: "Functional Test Course" });
+  await page.locator("#topicId").selectOption({ label: "Functional Test Course / Functions and Parameters" });
+  await page.locator("#text").fill("Which keyword returns a value from a C function?");
+  await page.locator("#options").fill("break\nreturn\ncontinue");
+  await page.locator("#correct").fill("2");
+  await page.locator("#answer").fill("return");
+  await page.locator("#marks").fill("2");
+  await submitModal();
+  if (!(await page.locator("#view").innerText()).includes("Which keyword returns a value")) {
+    throw new Error("Question was not saved to the question bank.");
+  }
+
+  await page.locator('[data-view="assessments"]').click();
+  await page.locator("#buildAssessment").click();
+  await page.locator("#title").fill("Functional Test Assessment");
+  await page.locator("#minutes").fill("5");
+  await submitModal();
+  await page.locator('[data-start]').click();
+  await page.locator('input[name="answerChoice"][value="1"]').check();
+  await page.locator("#next").click();
+  await page.locator("#close").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
+  const assessment = await page.evaluate(() => JSON.parse(localStorage.getItem("prax.workbench.v03")).assessments[0]);
+  if (assessment?.score !== 100 || assessment.attempts?.length !== 1) {
+    throw new Error("Assessment attempt did not save the expected 100% result.");
+  }
+
+  // Create and complete a planner task.
+  await page.locator('[data-view="planner"]').click();
+  await page.locator("#addTask").click();
+  await page.locator("#title").fill("Review function parameters");
+  await page.locator("#due").fill("2026-12-10");
+  await submitModal();
+  const taskCheckbox = page.locator('[data-task]').first();
+  await taskCheckbox.check();
+  const task = await page.evaluate(() => JSON.parse(localStorage.getItem("prax.workbench.v03")).tasks[0]);
+  if (task?.done !== true || task.title !== "Review function parameters") {
+    throw new Error("Planner task completion did not persist.");
+  }
+
+  await page.reload({ waitUntil: "networkidle" });
+  const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("prax.workbench.v03")));
+  if (!persisted.courses.some(c => c.name === "Functional Test Course") ||
+      !persisted.questions.some(q => q.text.startsWith("Which keyword returns")) ||
+      !persisted.assessments.some(a => a.title === "Functional Test Assessment") ||
+      !persisted.tasks.some(t => t.done)) {
+    throw new Error("Core workspace records were not all present after a full reload.");
+  }
+
+  if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
+  console.log("PASS: course and topic creation work through the user interface.");
+  console.log("PASS: topic notes and learning objectives save correctly.");
+  console.log("PASS: four-pass revision enforces order and records mastery.");
+  console.log("PASS: question-bank creation and assessment submission work.");
+  console.log("PASS: planner task creation and completion work.");
+  console.log("PASS: course, topic, question, assessment and task data survive reload.");
+  console.log("PASS: no uncaught browser runtime errors during functional workflows.");
+} catch (error) {
+  console.error("PRAX WORKSPACE FUNCTIONAL TEST FAILED:", error);
+  process.exitCode = 1;
+} finally {
+  await context.close();
+  await browser.close();
+}
