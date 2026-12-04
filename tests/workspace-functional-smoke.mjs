@@ -72,14 +72,16 @@ try {
   const beforeInvalidRestore = await page.evaluate(() =>
     localStorage.getItem("prax.workbench.v03")
   );
+  let previousToast = await page.locator("#toast").textContent();
   await page.locator("#file").setInputFiles({
     name: "prax-invalid-json.json",
     mimeType: "application/json",
     buffer: Buffer.from("{ this is not valid JSON")
   });
-  await page.waitForFunction(() =>
-    document.querySelector("#toast")?.classList.contains("show")
-  );
+  await page.waitForFunction(previous => {
+    const toast = document.querySelector("#toast");
+    return toast?.classList.contains("show") && toast.textContent !== previous;
+  }, previousToast);
   const afterMalformedJson = await page.evaluate(() =>
     localStorage.getItem("prax.workbench.v03")
   );
@@ -87,21 +89,49 @@ try {
     throw new Error("Malformed JSON backup changed the active workspace.");
   }
 
+  previousToast = await page.locator("#toast").textContent();
   await page.locator("#file").setInputFiles({
     name: "prax-invalid-schema.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ courses: [], questions: [] }))
   });
-  await page.waitForFunction(() =>
-    document.querySelector("#toast")?.classList.contains("show")
-  );
+  await page.waitForFunction(previous => {
+    const toast = document.querySelector("#toast");
+    return toast?.classList.contains("show") &&
+      toast.textContent.includes("Backup is missing required Prax collections") &&
+      toast.textContent !== previous;
+  }, previousToast);
   const afterInvalidSchema = await page.evaluate(() =>
     localStorage.getItem("prax.workbench.v03")
   );
   if (afterInvalidSchema !== beforeInvalidRestore) {
     throw new Error("Structurally invalid backup changed the active workspace.");
   }
-  console.log("PASS: malformed JSON and invalid-schema workspace backups are rejected without data loss.");
+
+  const duplicateIdBackup = await page.evaluate(() => {
+    const candidate = JSON.parse(localStorage.getItem("prax.workbench.v03"));
+    candidate.courses.push({ ...candidate.courses[0], name: "Duplicate ID Course" });
+    return candidate;
+  });
+  previousToast = await page.locator("#toast").textContent();
+  await page.locator("#file").setInputFiles({
+    name: "prax-duplicate-ids.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(duplicateIdBackup))
+  });
+  await page.waitForFunction(previous => {
+    const toast = document.querySelector("#toast");
+    return toast?.classList.contains("show") &&
+      toast.textContent.includes("Missing or duplicate record ID") &&
+      toast.textContent !== previous;
+  }, previousToast);
+  const afterDuplicateIds = await page.evaluate(() =>
+    localStorage.getItem("prax.workbench.v03")
+  );
+  if (afterDuplicateIds !== beforeInvalidRestore) {
+    throw new Error("Duplicate-ID backup changed the active workspace.");
+  }
+  console.log("PASS: malformed JSON, invalid schema and duplicate-ID backups are rejected without data loss.");
 
   await page.reload({ waitUntil: "networkidle" });
   await page.locator('[data-topic]').filter({ hasText: "Functions and Parameters" }).click();
