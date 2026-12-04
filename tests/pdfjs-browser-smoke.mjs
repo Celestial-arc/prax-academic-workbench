@@ -105,11 +105,48 @@ try {
     throw new Error("The no-text PDF did not explain the OCR limitation. Actual modal text: " + blankModalText);
   }
   await page.locator("#docDownload").waitFor({ state: "visible" });
+  await page.locator("#docPreviewClose").click();
+
+  const [backupDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#docBackup").click()
+  ]);
+  const backupStream = await backupDownload.createReadStream();
+  const backupChunks = [];
+  for await (const chunk of backupStream) backupChunks.push(chunk);
+  const backupBuffer = Buffer.concat(backupChunks);
+
+  const restoreContext = await browser.newContext();
+  const restorePage = await restoreContext.newPage();
+  restorePage.on("pageerror", error => failures.push(error.message));
+  await restorePage.goto(baseURL, { waitUntil: "networkidle" });
+  await restorePage.locator('[data-view="documents"]').click();
+  await restorePage.locator("#docBackupFile").setInputFiles({
+    name: "prax-document-library-backup.json",
+    mimeType: "application/json",
+    buffer: backupBuffer
+  });
+  const restoredRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-two-page-smoke.pdf" });
+  await restoredRow.waitFor({ state: "visible", timeout: 30000 });
+  if (!(await restoredRow.innerText()).includes("2 source segments")) {
+    throw new Error("Backup restore did not preserve the PDF's extracted page segments.");
+  }
+  await restoredRow.getByRole("button", { name: "Open" }).click();
+  const restoredSegments = restorePage.locator("#modal .prax-source-segment");
+  if (await restoredSegments.count() !== 2) {
+    throw new Error("Expected 2 restored page segments; found " + await restoredSegments.count());
+  }
+  const restoredText = (await restorePage.locator("#modal").innerText()).toLowerCase();
+  if (!restoredText.includes("prax pdf test page one") || !restoredText.includes("prax pdf test page two")) {
+    throw new Error("Restored PDF text does not match the original extracted text.");
+  }
+  await restoreContext.close();
 
   console.log("PASS: local PDF.js module and worker loaded in Chromium.");
   console.log("PASS: two-page PDF extracted into Page 1 and Page 2 source segments.");
   console.log("PASS: original document and extracted segments persisted across reload in IndexedDB.");
   console.log("PASS: no-text PDF is reported clearly while the original remains downloadable.");
+  console.log("PASS: document-library backup restored the original PDF and both page-level source segments.");
 } catch (error) {
   console.error("PDF.js browser smoke test failed:", error);
   process.exitCode = 1;
