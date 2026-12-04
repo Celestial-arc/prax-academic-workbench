@@ -71,12 +71,18 @@ async function checkMobileWorkflow() {
   await page.locator("#code").fill("MWC101");
   await page.locator("#submit").click();
   await page.locator("#modal").waitFor({ state: "hidden" });
+  if (!(await page.locator("#view").innerText()).includes("Mobile Workflow Course")) {
+    throw new Error("Mobile course creation did not appear in the workspace.");
+  }
 
   await page.locator("#addTopic").click();
   await page.locator("#course").selectOption({ label: "Mobile Workflow Course" });
   await page.locator("#name").fill("Mobile Topic");
   await page.locator("#submit").click();
   await page.locator("#modal").waitFor({ state: "hidden" });
+  if (!(await page.locator("#view").innerText()).includes("Mobile Topic")) {
+    throw new Error("Mobile topic creation did not open the new topic.");
+  }
 
   const note = "Mobile browser workflow persistence check.";
   await page.locator("#notes").fill(note);
@@ -85,6 +91,9 @@ async function checkMobileWorkflow() {
   page.once("dialog", dialog => dialog.accept("Mobile Topic"));
   await page.locator("#quick").click();
   await page.locator("#notes").waitFor({ state: "visible" });
+  if (!(await page.locator("#view").innerText()).includes("Mobile Topic")) {
+    throw new Error("Quick Open did not reopen the created mobile topic.");
+  }
   if (await page.locator("#notes").inputValue() !== note) {
     failures.push("mobile: notes did not persist after reload.");
   }
@@ -96,6 +105,8 @@ async function checkMobileWorkflow() {
   if (dimensions.document > dimensions.viewport + 2) {
     failures.push(`mobile workflow: horizontal overflow (${dimensions.document}px vs ${dimensions.viewport}px).`);
   }
+  console.log("PASS: mobile course creation, topic creation and Quick Open navigation work.");
+  console.log("PASS: mobile topic notes persist across reload.");
   await context.close();
 }
 
