@@ -43,3 +43,6 @@ def write_pptx(path):
 write_docx(ROOT / "prax-office-smoke.docx")
 write_pptx(ROOT / "prax-slides-smoke.pptx")
 print("Generated DOCX and PPTX browser-test fixtures.")
+
+# A deliberately invalid archive must fail safely rather than crash the upload flow.
+(ROOT / "prax-malformed.docx").write_bytes(b"PK\\x03\\x04not-a-valid-office-zip")
