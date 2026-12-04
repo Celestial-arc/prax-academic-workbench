@@ -1,4 +1,4 @@
-name: PDF.js browser smoke test
+name: Prax core and document browser smoke tests
 
 on:
   workflow_dispatch:
@@ -6,6 +6,8 @@ on:
     branches:
       - work/prax-foundation
     paths:
+      - "app.js"
+      - "styles.css"
       - "pdf.js"
       - "documents.js"
       - "ooxml.js"
@@ -52,6 +54,9 @@ jobs:
           done
           cat /tmp/prax-http.log
           exit 1
+
+      - name: Test core startup, navigation and responsive layout
+        run: node tests/core-smoke.mjs
 
       - name: Generate DOCX and PPTX test fixtures
         run: python3 tests/create-office-fixtures.py
