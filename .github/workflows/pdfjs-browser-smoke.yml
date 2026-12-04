@@ -58,6 +58,9 @@ jobs:
       - name: Test core startup, navigation and responsive layout
         run: node tests/core-smoke.mjs
 
+      - name: Test course, topic, revision, assessment and planner workflows
+        run: node tests/workspace-functional-smoke.mjs
+
       - name: Generate DOCX and PPTX test fixtures
         run: python3 tests/create-office-fixtures.py
 
