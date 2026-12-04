@@ -148,6 +148,7 @@ try {
     throw new Error("Backup restore did not preserve the PDF's extracted page segments.");
   }
   await restoredRow.getByRole("button", { name: "Open" }).click();
+  await restorePage.locator("#modal").waitFor({ state: "visible", timeout: 10000 });
   const restoredSegments = restorePage.locator("#modal .prax-source-segment");
   if (await restoredSegments.count() !== 2) {
     throw new Error("Expected 2 restored page segments; found " + await restoredSegments.count() + ". Restored row: " + await restoredRow.innerText());
