@@ -54,6 +54,37 @@ async function checkViewport(name, viewport) {
 }
 
 
+
+async function checkCorruptWorkspaceRecovery() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const corrupt = "{ this workspace JSON is damaged";
+  await page.addInitScript(value => {
+    localStorage.setItem("prax.workbench.v03", value);
+  }, corrupt);
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const stored = await page.evaluate(() => ({
+    primary: localStorage.getItem("prax.workbench.v03"),
+    recovery: localStorage.getItem("prax.workbench.v03.recovery")
+  }));
+  if (stored.primary !== corrupt || stored.recovery !== corrupt) {
+    throw new Error("Malformed startup workspace was not preserved in recovery storage.");
+  }
+  await page.locator("#homeAdd").click();
+  await page.locator("#name").fill("Recovery Safety Test");
+  await page.locator("#code").fill("RST101");
+  await page.locator("#submit").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
+  const afterEdit = await page.evaluate(() => ({
+    primary: localStorage.getItem("prax.workbench.v03"),
+    recovery: localStorage.getItem("prax.workbench.v03.recovery")
+  }));
+  if (afterEdit.recovery !== corrupt || !JSON.parse(afterEdit.primary).courses.some(c => c.name === "Recovery Safety Test")) {
+    throw new Error("A normal save overwrote or lost the preserved malformed workspace recovery copy.");
+  }
+  await context.close();
+}
+
 async function checkMobileWorkflow() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -114,6 +145,7 @@ try {
   await checkViewport("desktop", { width: 1440, height: 900 });
   await checkViewport("mobile", { width: 390, height: 844 });
   await checkMobileWorkflow();
+  await checkCorruptWorkspaceRecovery();
 } finally {
   await browser.close();
 }
@@ -127,3 +159,4 @@ console.log("PASS: Overview rendered on desktop and mobile.");
 console.log("PASS: every registered navigation destination rendered expected content.");
 console.log("PASS: no uncaught browser runtime errors.");
 console.log("PASS: no horizontal page overflow at tested viewport sizes.");
+console.log("PASS: malformed startup workspace is preserved before normal saves.");
