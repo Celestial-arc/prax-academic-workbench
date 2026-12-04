@@ -1,5 +1,17 @@
 # Prax document intelligence — alternatives and preliminary decision
 
+# Current verification status — 4 December 2026
+
+> This status update supersedes earlier statements in this research log that describe PDF.js vendor installation or browser integration as pending. Those statements are retained below as historical records of the work at that time.
+
+- **Vendor package:** PDF.js 6.5.438 legacy main module, matching worker and Apache-2.0 licence are committed on `work/prax-foundation`. The vendor workflow verified the release archive SHA-256 before extraction.
+- **Automated browser verification:** GitHub Actions run [47402219007](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47402219007) completed successfully on Ubuntu 24.04 with Chromium 141. The browser loaded the local module and worker, uploaded a generated two-page text-native PDF, extracted two page-level source segments with expected text, reloaded the app, and confirmed the original document and source segments persisted in IndexedDB.
+- **What this proves:** the implemented local PDF.js module-worker path and the tested upload → extraction → page-locator → IndexedDB persistence flow work in the tested Chromium environment.
+- **What this does not prove:** broad browser/device compatibility, scanned-PDF OCR, encrypted/malformed/CID-font edge cases, large-file performance, backup/restore correctness for PDF files, or accessibility. These remain separate verification items.
+- **Known platform warning:** the workflow emitted a Node.js 20 deprecation warning for upstream GitHub Actions v4 actions. It did not fail the test. Review action-version compatibility as part of CI maintenance.
+- **Release decision:** do not describe PDF ingestion as fully production-validated yet. Keep this branch unmerged until the wider regression and compatibility review is complete.
+
+
 **Research reviewed:** 3 December 2026  
 **Implementation review:** 3 December 2026
 **Status:** Preliminary research / architecture not yet locked  
