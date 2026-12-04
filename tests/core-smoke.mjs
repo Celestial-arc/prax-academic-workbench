@@ -82,7 +82,9 @@ async function checkMobileWorkflow() {
   await page.locator("#notes").fill(note);
   await page.locator("#saveNotes").click();
   await page.reload({ waitUntil: "networkidle" });
-  await page.locator('[data-topic]').filter({ hasText: "Mobile Topic" }).click();
+  page.once("dialog", dialog => dialog.accept("Mobile Topic"));
+  await page.locator("#quick").click();
+  await page.locator("#notes").waitFor({ state: "visible" });
   if (await page.locator("#notes").inputValue() !== note) {
     failures.push("mobile: notes did not persist after reload.");
   }
