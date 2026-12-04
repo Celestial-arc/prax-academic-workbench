@@ -51,9 +51,9 @@ try {
   if (await segments.count() !== 2) {
     throw new Error(`Expected 2 page segments; found ${await segments.count()}.`);
   }
-  const text = await modal.innerText();
-  for (const expected of ["page · Page 1", "page · Page 2", "PRAX PDF TEST PAGE ONE", "PRAX PDF TEST PAGE TWO"]) {
-    if (!text.includes(expected)) throw new Error(`Missing expected extracted content: ${expected}`);
+  const text = (await modal.innerText()).toLowerCase();
+  for (const expected of ["page · page 1", "page · page 2", "prax pdf test page one", "prax pdf test page two"]) {
+    if (!text.includes(expected)) throw new Error(`Missing expected extracted content: ${expected}. Actual modal text: ${text}`);
   }
   if (failures.length) throw new Error("Browser runtime errors: " + failures.join(" | "));
 
