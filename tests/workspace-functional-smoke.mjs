@@ -49,15 +49,20 @@ try {
     throw new Error("Learning objective was not added.");
   }
 
-  // Complete the four revision passes in order and verify mastered state.
+  // Complete the four revision passes for this exact topic and verify mastered state.
+  const revisionTopicId = await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("prax.workbench.v03"));
+    return raw.courses.flatMap(c => c.topics).find(t => t.name === "Functions and Parameters")?.id;
+  });
+  if (!revisionTopicId) throw new Error("Created topic ID could not be located for revision testing.");
   await page.locator('[data-view="revision"]').click();
   for (const pass of [0, 1, 2, 3]) {
-    await page.locator(`[data-pass$=":${pass}"]`).click();
+    await page.locator(`[data-pass="${revisionTopicId}:${pass}"]`).click();
   }
-  const mastered = await page.evaluate(() => {
+  const mastered = await page.evaluate((topicId) => {
     const raw = JSON.parse(localStorage.getItem("prax.workbench.v03"));
-    return raw.courses.flatMap(c => c.topics).find(t => t.name === "Functions and Parameters");
-  });
+    return raw.courses.flatMap(c => c.topics).find(t => t.id === topicId);
+  }, revisionTopicId);
   if (mastered?.passes?.length !== 4 || mastered.status !== "Mastered") {
     throw new Error("Four-pass revision did not persist the mastered state.");
   }
