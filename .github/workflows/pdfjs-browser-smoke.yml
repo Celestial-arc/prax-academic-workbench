@@ -8,6 +8,7 @@ on:
     paths:
       - "pdf.js"
       - "documents.js"
+      - "ooxml.js"
       - "index.html"
       - "vendor/pdfjs/**"
       - "tests/**"
@@ -52,5 +53,8 @@ jobs:
           cat /tmp/prax-http.log
           exit 1
 
-      - name: Test PDF upload, page locators and IndexedDB persistence
+      - name: Generate DOCX and PPTX test fixtures
+        run: python3 tests/create-office-fixtures.py
+
+      - name: Test Office and PDF extraction, source locators and IndexedDB persistence
         run: node tests/pdfjs-browser-smoke.mjs
