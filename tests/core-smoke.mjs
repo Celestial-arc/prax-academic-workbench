@@ -53,9 +53,54 @@ async function checkViewport(name, viewport) {
   await context.close();
 }
 
+
+async function checkMobileWorkflow() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+
+  // Use the mobile-visible Overview action, not the desktop-only explorer sidebar.
+  await page.locator("#homeAdd").click();
+  await page.locator("#name").fill("Mobile Workflow Course");
+  await page.locator("#code").fill("MWC101");
+  await page.locator("#submit").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
+
+  await page.locator("#addTopic").click();
+  await page.locator("#course").selectOption({ label: "Mobile Workflow Course" });
+  await page.locator("#name").fill("Mobile Topic");
+  await page.locator("#submit").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
+
+  const note = "Mobile browser workflow persistence check.";
+  await page.locator("#notes").fill(note);
+  await page.locator("#saveNotes").click();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator('[data-topic]').filter({ hasText: "Mobile Topic" }).click();
+  if (await page.locator("#notes").inputValue() !== note) {
+    failures.push("mobile: notes did not persist after reload.");
+  }
+  if (pageErrors.length) failures.push("mobile workflow: runtime errors: " + pageErrors.join(" | "));
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth
+  }));
+  if (dimensions.document > dimensions.viewport + 2) {
+    failures.push(`mobile workflow: horizontal overflow (${dimensions.document}px vs ${dimensions.viewport}px).`);
+  }
+  await context.close();
+}
+
 try {
   await checkViewport("desktop", { width: 1440, height: 900 });
   await checkViewport("mobile", { width: 390, height: 844 });
+  await checkMobileWorkflow();
 } finally {
   await browser.close();
 }
