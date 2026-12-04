@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { readFile } from "node:fs/promises";
 
 const baseURL = process.env.PRAX_BASE_URL || "http://127.0.0.1:4173";
 const browser = await chromium.launch({ headless: true });
@@ -56,6 +57,46 @@ function makeBlankPdf() {
 try {
   await page.goto(baseURL, { waitUntil: "networkidle" });
   await page.locator('[data-view="documents"]').click();
+
+  await page.locator("#docFiles").setInputFiles([
+    {
+      name: "prax-office-smoke.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: await readFile("tests/generated-office-fixtures/prax-office-smoke.docx")
+    },
+    {
+      name: "prax-slides-smoke.pptx",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      buffer: await readFile("tests/generated-office-fixtures/prax-slides-smoke.pptx")
+    }
+  ]);
+
+  const docxRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-office-smoke.docx" });
+  await docxRow.waitFor({ state: "visible", timeout: 30000 });
+  if (!(await docxRow.innerText()).includes("3 source segments")) {
+    throw new Error("DOCX did not produce the expected three paragraph/heading segments: " + await docxRow.innerText());
+  }
+  await docxRow.getByRole("button", { name: "Open" }).click();
+  await page.locator("#modal").waitFor({ state: "visible" });
+  const docxText = (await page.locator("#modal").innerText()).toLowerCase();
+  for (const expected of ["software engineering foundations", "requirements describe what a system must do", "architecture defines the system structure", "section · software engineering foundations"]) {
+    if (!docxText.includes(expected)) throw new Error("DOCX extraction is missing expected heading/paragraph content or locator: " + expected);
+  }
+  await page.locator("#docPreviewClose").click();
+
+  const pptxRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-slides-smoke.pptx" });
+  await pptxRow.waitFor({ state: "visible", timeout: 30000 });
+  if (!(await pptxRow.innerText()).includes("3 source segments")) {
+    throw new Error("PPTX did not produce the expected three slide text-block segments: " + await pptxRow.innerText());
+  }
+  await pptxRow.getByRole("button", { name: "Open" }).click();
+  await page.locator("#modal").waitFor({ state: "visible" });
+  const pptxText = (await page.locator("#modal").innerText()).toLowerCase();
+  for (const expected of ["slide · slide 1 · text block 1", "slide · slide 1 · text block 2", "slide · slide 2 · text block 1", "discrete mathematics", "relations and functions", "probability"]) {
+    if (!pptxText.includes(expected)) throw new Error("PPTX extraction is missing expected slide text or locator: " + expected);
+  }
+  await page.locator("#docPreviewClose").click();
+
   await page.locator("#docFiles").setInputFiles({
     name: "prax-two-page-smoke.pdf",
     mimeType: "application/pdf",
