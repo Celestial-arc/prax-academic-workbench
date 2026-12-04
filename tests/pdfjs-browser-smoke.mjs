@@ -115,6 +115,8 @@ try {
   const backupChunks = [];
   for await (const chunk of backupStream) backupChunks.push(chunk);
   const backupBuffer = Buffer.concat(backupChunks);
+  const backupData = JSON.parse(backupBuffer.toString("utf8"));
+  console.log("BACKUP DIAGNOSTIC:", JSON.stringify(backupData.documents.map(d => ({ name: d.name, extractedTextLength: (d.extractedText || "").length, segmentCount: d.segmentCount, actualSegments: Array.isArray(d.segments) ? d.segments.length : null }))));
 
   const restoreContext = await browser.newContext();
   const restorePage = await restoreContext.newPage();
@@ -134,7 +136,7 @@ try {
   await restoredRow.getByRole("button", { name: "Open" }).click();
   const restoredSegments = restorePage.locator("#modal .prax-source-segment");
   if (await restoredSegments.count() !== 2) {
-    throw new Error("Expected 2 restored page segments; found " + await restoredSegments.count());
+    throw new Error("Expected 2 restored page segments; found " + await restoredSegments.count() + ". Restored row: " + await restoredRow.innerText());
   }
   const restoredText = (await restorePage.locator("#modal").innerText()).toLowerCase();
   if (!restoredText.includes("prax pdf test page one") || !restoredText.includes("prax pdf test page two")) {
