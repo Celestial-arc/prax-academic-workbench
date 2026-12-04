@@ -96,6 +96,27 @@ try {
     if (!pptxText.includes(expected)) throw new Error("PPTX extraction is missing expected slide text or locator: " + expected);
   }
   await page.locator("#docPreviewClose").click();
+  console.log("PASS: DOCX headings and paragraphs extracted with source locators.");
+  console.log("PASS: PPTX slide text blocks extracted with slide locators.");
+
+  await page.locator("#docFiles").setInputFiles({
+    name: "prax-malformed.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: await readFile("tests/generated-office-fixtures/prax-malformed.docx")
+  });
+  const malformedRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-malformed.docx" });
+  await malformedRow.waitFor({ state: "visible", timeout: 30000 });
+  if (!(await malformedRow.innerText()).includes("Extraction failed")) {
+    throw new Error("Malformed DOCX was not safely marked as an extraction failure.");
+  }
+  await malformedRow.getByRole("button", { name: "Open" }).click();
+  const malformedText = (await page.locator("#modal").innerText()).toLowerCase();
+  if (!malformedText.includes("invalid zip directory")) {
+    throw new Error("Malformed DOCX did not provide a clear invalid-archive error. Actual: " + malformedText);
+  }
+  await page.locator("#docDownload").waitFor({ state: "visible" });
+  await page.locator("#docPreviewClose").click();
+  console.log("PASS: malformed DOCX fails safely, preserves the original and reports a clear error.");
 
   await page.locator("#docFiles").setInputFiles({
     name: "prax-two-page-smoke.pdf",
@@ -198,8 +219,24 @@ try {
   if (!restoredText.includes("prax pdf test page one") || !restoredText.includes("prax pdf test page two")) {
     throw new Error("Restored PDF text does not match the original extracted text.");
   }
+  const restoredDocxRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-office-smoke.docx" });
+  await restoredDocxRow.waitFor({ state: "visible", timeout: 15000 });
+  if (!(await restoredDocxRow.innerText()).includes("3 source segments")) {
+    throw new Error("Backup restore did not preserve DOCX paragraph/heading segments.");
+  }
+  const restoredPptxRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-slides-smoke.pptx" });
+  await restoredPptxRow.waitFor({ state: "visible", timeout: 15000 });
+  if (!(await restoredPptxRow.innerText()).includes("3 source segments")) {
+    throw new Error("Backup restore did not preserve PPTX slide text segments.");
+  }
+  const restoredMalformedRow = restorePage.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-malformed.docx" });
+  await restoredMalformedRow.waitFor({ state: "visible", timeout: 15000 });
+  if (!(await restoredMalformedRow.innerText()).includes("Extraction failed")) {
+    throw new Error("Backup restore did not preserve the malformed DOCX failure state.");
+  }
   await restoreContext.close();
 
+  console.log("PASS: DOCX and PPTX source segments survive document-library backup and restore.");
   console.log("PASS: local PDF.js module and worker loaded in Chromium.");
   console.log("PASS: two-page PDF extracted into Page 1 and Page 2 source segments.");
   console.log("PASS: original document and extracted segments persisted across reload in IndexedDB.");
