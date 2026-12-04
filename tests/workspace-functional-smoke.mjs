@@ -68,6 +68,41 @@ try {
     throw new Error("Undo after restore did not return to the restored workspace snapshot.");
   }
 
+  // Invalid backup files must be rejected without changing the active workspace.
+  const beforeInvalidRestore = await page.evaluate(() =>
+    localStorage.getItem("prax.workbench.v03")
+  );
+  await page.locator("#file").setInputFiles({
+    name: "prax-invalid-json.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{ this is not valid JSON")
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#toast")?.classList.contains("show")
+  );
+  const afterMalformedJson = await page.evaluate(() =>
+    localStorage.getItem("prax.workbench.v03")
+  );
+  if (afterMalformedJson !== beforeInvalidRestore) {
+    throw new Error("Malformed JSON backup changed the active workspace.");
+  }
+
+  await page.locator("#file").setInputFiles({
+    name: "prax-invalid-schema.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ courses: [], questions: [] }))
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#toast")?.classList.contains("show")
+  );
+  const afterInvalidSchema = await page.evaluate(() =>
+    localStorage.getItem("prax.workbench.v03")
+  );
+  if (afterInvalidSchema !== beforeInvalidRestore) {
+    throw new Error("Structurally invalid backup changed the active workspace.");
+  }
+  console.log("PASS: malformed JSON and invalid-schema workspace backups are rejected without data loss.");
+
   await page.reload({ waitUntil: "networkidle" });
   await page.locator('[data-topic]').filter({ hasText: "Functions and Parameters" }).click();
   if (await page.locator("#notes").inputValue() !== notes) {
