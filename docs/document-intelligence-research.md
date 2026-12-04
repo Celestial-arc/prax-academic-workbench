@@ -17,6 +17,12 @@
 **Status:** Preliminary research / architecture not yet locked  
 **Scope:** User-owned learning materials, local extraction, source provenance, AI-assisted study outputs, storage and privacy.
 
+### Follow-up verification — 4 December 2026
+
+- Browser run [47403659860](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47403659860) passed after adding a valid one-page PDF with an empty content stream. Chromium confirmed Prax reports the absence of selectable text and the OCR limitation while retaining the original for download.
+- The earlier failure in run 47403202636 was caused by an invalid synthetic test fixture, not by the PDF.js adapter. The corrected fixture and test now exercise the intended no-text path.
+- A further browser test is now being added for document-library backup/restore. It exports the library containing a two-page extracted PDF and a no-text PDF, imports the backup into a fresh browser context, and verifies that the original PDF and both extracted page segments survive. This test is pending; do not treat backup/restore as verified until it passes.
+
 ## 1. Product and workflow alternatives
 
 | Alternative | Verified capabilities | Useful lesson for Prax | Trade-offs / gaps for Prax's direction |
