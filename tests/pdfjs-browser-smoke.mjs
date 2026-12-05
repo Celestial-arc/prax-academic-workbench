@@ -80,7 +80,7 @@ try {
   try {
     await docxRow.waitFor({ state: "visible", timeout: 30000 });
   } catch (error) {
-    throw new Error("DOCX upload did not create a visible library row. Summary: " + await page.locator("#docSummary").innerText() + "; rows: " + await page.locator("#documentRows").innerText() + "; console: " + browserDiagnostics.join(" | ") + "; cause: " + error.message);
+    const uploadDiagnostics = await page.evaluate(async () => ({ toast: document.querySelector("#toast")?.innerText || "", selectedFiles: document.querySelector("#docFiles")?.files?.length || 0, ooxmlLoaded: !!window.praxOoxml, indexedDBAvailable: !!window.indexedDB, storageAvailable: !!navigator.storage, db: await new Promise(resolve => { const request = indexedDB.open("prax.documents.v1", 2); request.onerror = () => resolve({ error: request.error?.message || "open failed" }); request.onsuccess = () => { const db = request.result; resolve({ name: db.name, version: db.version, stores: [...db.objectStoreNames] }); db.close(); }; }) }));\n    throw new Error("DOCX upload did not create a visible library row. Summary: " + await page.locator("#docSummary").innerText() + "; rows: " + await page.locator("#documentRows").innerText() + "; diagnostics: " + JSON.stringify(uploadDiagnostics) + "; console: " + browserDiagnostics.join(" | ") + "; cause: " + error.message);
   }
   if (!(await docxRow.innerText()).includes("5 source segments")) {
     throw new Error("DOCX did not produce the expected three paragraph/heading segments: " + await docxRow.innerText());
