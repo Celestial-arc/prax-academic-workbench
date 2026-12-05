@@ -310,7 +310,7 @@ try {
   }
   const rowCountBeforeDuplicateRestore = await restorePage.locator("#documentRows .prax-doc-row").count();
   await restorePage.locator("#docBackupFile").setInputFiles({ name: "prax-document-library-backup-again.json", mimeType: "application/json", buffer: backupBuffer });
-  await restorePage.waitForFunction(count => document.querySelectorAll("#documentRows .prax-doc-row").length === count, rowCountBeforeDuplicateRestore);
+  await restorePage.waitForFunction(() => document.querySelector("#toast")?.innerText.includes("Library already contains every file"), null, { timeout: 10000 });
   const rowCountAfterDuplicateRestore = await restorePage.locator("#documentRows .prax-doc-row").count();
   if (rowCountAfterDuplicateRestore !== rowCountBeforeDuplicateRestore || !(await restorePage.locator("#toast").innerText()).includes("already contains every file")) {
     throw new Error("Restoring the same library backup twice created duplicates or failed to report the no-op merge.");
