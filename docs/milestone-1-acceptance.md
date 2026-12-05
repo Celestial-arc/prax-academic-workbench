@@ -6,6 +6,8 @@
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 140 commits ahead and 2 commits behind `main`; PR metadata currently reports `mergeable: false`. The two-commit integration gap must be investigated before merge readiness. No branch synchronization or conflict resolution was attempted in this review.
+
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
 ## 1. Executive status
