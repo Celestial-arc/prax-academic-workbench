@@ -253,6 +253,7 @@ try {
   restorePage.on("pageerror", error => failures.push(error.message));
   await restorePage.goto(baseURL, { waitUntil: "networkidle" });
   await restorePage.locator('[data-view="documents"]').click();
+  restorePage.on("dialog", dialog => dialog.accept());
   await restorePage.locator("#docBackupFile").setInputFiles({
     name: "prax-document-library-backup.json",
     mimeType: "application/json",
