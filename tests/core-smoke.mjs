@@ -159,8 +159,8 @@ async function checkSaveFailureRollback() {
   await directPage.locator('[data-view="revision"]').click();
   await directPage.locator('[data-pass="t1:0"]').click();
   const directAfter = await directPage.evaluate(() => localStorage.getItem("prax.workbench.v03"));
-  const directProgress = await directPage.locator(".pass, #view").first().innerText();
-  if (directAfter !== directBefore || !(await directPage.locator("#view").innerText()).includes("0/4")) {
+  const passButtonClass = await directPage.locator('[data-pass="t1:0"]').getAttribute("class");
+  if (directAfter !== directBefore || passButtonClass?.includes("primary")) {
     throw new Error("A failed direct workspace save left an unpersisted revision change in memory or storage.");
   }
   await directContext.close();
