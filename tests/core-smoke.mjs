@@ -101,6 +101,42 @@ async function checkAccessibilityBasics() {
   await page.keyboard.press("Escape");
   await page.locator("#modal").waitFor({ state: "hidden" });
   await page.waitForFunction(() => document.activeElement?.id === "addCourse");
+
+  const aiOpen = page.locator("#praxAiOpen");
+  await aiOpen.click();
+  const aiDialog = page.locator(".prax-ai-dialog");
+  if (await aiDialog.getAttribute("role") !== "dialog" || await aiDialog.getAttribute("aria-modal") !== "true" ||
+      !(await aiDialog.getAttribute("aria-labelledby"))) {
+    throw new Error("The AI workspace is not exposed as a labelled modal dialog.");
+  }
+  await page.waitForFunction(() => document.activeElement?.id === "praxAiClose");
+  await page.locator("#praxAiUseNotes").focus();
+  await page.keyboard.press("Tab");
+  if (await page.evaluate(() => document.activeElement?.id) !== "praxAiClose") {
+    throw new Error("Tab did not wrap from the last AI dialog control to the first.");
+  }
+  await page.keyboard.press("Shift+Tab");
+  if (await page.evaluate(() => document.activeElement?.id) !== "praxAiUseNotes") {
+    throw new Error("Shift+Tab did not wrap from the first AI dialog control to the last.");
+  }
+  await aiOpen.focus();
+  await page.keyboard.press("Tab");
+  if (await page.evaluate(() => document.activeElement?.id) !== "praxAiClose") {
+    throw new Error("Tab escaped the AI dialog when focus was moved outside it.");
+  }
+  await page.keyboard.press("Escape");
+  await aiDialog.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.id === "praxAiOpen");
+
+  await aiOpen.click();
+  await page.locator("#praxAiClose").click();
+  await aiDialog.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.id === "praxAiOpen");
+
+  await aiOpen.click();
+  await page.locator("#praxAiBackdrop").click({ position: { x: 2, y: 2 } });
+  await aiDialog.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.id === "praxAiOpen");
   await context.close();
 }
 
@@ -327,7 +363,7 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("PASS: Overview rendered on desktop and mobile.");
-console.log("PASS: icon navigation names, live toast, labelled dialog, focus trap/restore and editable-shortcut protection.");
+console.log("PASS: icon navigation names, live toast, labelled dialogs, AI dialog focus trap/Escape/restore and editable-shortcut protection.");
 console.log("PASS: every registered navigation destination rendered expected content.");
 console.log("PASS: no uncaught browser runtime errors.");
 console.log("PASS: no horizontal page overflow at tested viewport sizes.");
