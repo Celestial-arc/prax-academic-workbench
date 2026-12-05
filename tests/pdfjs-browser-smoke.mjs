@@ -1,8 +1,11 @@
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import { readFile } from "node:fs/promises";
 
 const baseURL = process.env.PRAX_BASE_URL || "http://127.0.0.1:4173";
-const browser = await chromium.launch({ headless: true });
+const browserName = process.env.PRAX_BROWSER || "chromium";
+const browserType = ({ chromium, firefox, webkit })[browserName];
+if (!browserType) throw new Error(`Unsupported PRAX_BROWSER: ${browserName}`);
+const browser = await browserType.launch({ headless: true });
 const page = await browser.newPage();
 const failures = [];
 page.on("pageerror", error => failures.push(error.message));
