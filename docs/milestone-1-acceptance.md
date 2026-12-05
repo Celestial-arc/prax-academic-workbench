@@ -2,11 +2,11 @@
 
 **Assessment date:** 2026-12-05  
 **Target branch:** `work/prax-foundation`  
-**Reviewed application/test head:** `9a999708a3afbbaab9009f7ae5f872cfd87b5c84`  
+**Reviewed application/test head:** `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`<br>
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
-**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 155 commits ahead and 2 commits behind `main`; PR metadata reports `mergeable: true`. The two main-only commits add and merge `.github/workflows/vendor-pdfjs.yml`; the workflow file has the same blob SHA on both branches. No application-code delta was found in that gap. No branch synchronization or conflict resolution was attempted.
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. After this report update, GitHub compare reports the feature branch is 159 commits ahead and 2 commits behind `main` (main head `26031e15cfc5e2c40f5c928790af984021dc1684`; merge base `2fa5079164a3d4bd09828216652ce8a3ac1acdb0`). The two main-only commits add `.github/workflows/vendor-pdfjs.yml`; its baseline blob is identical on both branches, and the gap contains no application-code changes. PR #1 remains open, draft and unmerged. No branch synchronization or conflict resolution was attempted.
 
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
@@ -20,13 +20,17 @@ This report records the release-readiness evidence currently available. A passin
 | Document ingestion and extraction | Pass (automated, bounded) | Synthetic DOCX/PPTX fixtures and PDF.js text-native PDF fixtures; broad real-world corpus not established |
 | Persistence and recovery | Pass (covered paths) | Invalid backup rejection, startup recovery copies, failed-save rollback, atomic IndexedDB writes and restore rollback tests |
 | Keyboard and assistive technology | **Implemented; further validation open** | Semantic names, dialog behavior, focus management, editable-shortcut protection, live announcements and form-label association implemented; regression checks added. Manual screen-reader and automated accessibility audit remain open |
+| Pre-merge fix regression tests | **Pass locally in Chromium** | All three browser test scripts passed on `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`; the post-fix GitHub three-engine run is not yet confirmed |
+| CI event coverage | **Updated; GitHub run pending** | Browser workflow now covers pull requests to `main`, pushes to `main` and `work/prax-foundation`, and includes `ai.js` in push path filters |
 | Android device verification | **Not tested** | Requires a physical Android device and owner-run test session |
 | GitHub Pages source and served commit | **Unverified** | Pages settings endpoint and live URL could not be independently inspected in this review |
 | Owner acceptance / release approval | **Pending** | PR #1 remains draft and unmerged |
 
 ## 2. Automated verification evidence
 
-The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on commit `76f1022e62031407fc8ca97362d85dd71fd2d521` across Chromium, Firefox and WebKit. The final copy-only change renamed the document-library action to **Merge backup**; [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173) also passed on `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` across Chromium, Firefox and WebKit.
+The latest completed GitHub three-engine run before these fixes is [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173) on `9a999708a3afbbaab9009f7ae5f872cfd87b5c84`; Chromium, Firefox and WebKit passed. The previous accessibility and duplicate-restore regression suite passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on `76f1022e62031407fc8ca97362d85dd71fd2d521`. Both runs predate commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d` and do not validate the pre-merge fixes.
+
+On commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`, all three browser test scripts passed locally in Chromium: `tests/core-smoke.mjs`, `tests/workspace-functional-smoke.mjs` and `tests/pdfjs-browser-smoke.mjs`. The local run used Playwright 1.56.1 and Node 24.22.3. Equivalent DOCX/PPTX fixtures were generated locally because the Windows Python launcher was unavailable; the checked-in Python fixture generator remains in the Ubuntu CI workflow. A post-fix GitHub matrix result across Chromium, Firefox and WebKit has not yet been confirmed.
 
 The workflow runs:
 - `tests/core-smoke.mjs`
@@ -49,7 +53,7 @@ The matrix covers Chromium, Firefox and WebKit. Covered behaviors include:
 
 ## 3. Keyboard and accessibility review
 
-The following issues were found in the initial review and have since been addressed in `index.html`, `app.js`, and `documents.js`. The CSS and visual layout were not changed.
+The following issues were found in the initial review and have since been addressed in `index.html`, `app.js`, `documents.js` and `ai.js`. The CSS and visual layout were not changed.
 
 ### Fixes implemented
 
@@ -60,8 +64,9 @@ The following issues were found in the initial review and have since been addres
 5. Ctrl/Cmd+K, Ctrl/Cmd+Z and Ctrl/Cmd+Y are ignored when focus is in an input, select, textarea, textbox or content-editable region.
 6. Toast messages use a polite live status region.
 7. Shared and inline form labels are associated with their corresponding controls.
+8. The separate AI workspace dialog receives initial focus, traps Tab and Shift+Tab (including when focus is moved outside it), closes on Escape or its existing close/backdrop controls, and restores focus to the invoking control.
 
-Regression coverage has been added to `tests/core-smoke.mjs`; the three-engine run #71 passed. No manual screen-reader audit or axe-based scan has yet been completed.
+Regression coverage for the AI dialog has been added to `tests/core-smoke.mjs`; it passed locally in Chromium on `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`. The earlier three-engine run #71 covered the previous accessibility fixes, not this AI dialog change. No manual screen-reader audit or axe-based scan has yet been completed.
 
 ### Keyboard behavior requiring further interactive validation
 
@@ -116,6 +121,8 @@ These are product-scope limitations, not claims of test failure. They must remai
 
 The repository's current `main` head is `26031e15cfc5e2c40f5c928790af984021dc1684`. The feature branch contains the application entry point that loads the document-library, Office extraction, PDF.js and AI scripts. The previously inspected `main` entry point did not include those script references.
 
+The browser workflow now runs for pull requests targeting `main`, pushes to `main`, and pushes to `work/prax-foundation`; its push path filters include `ai.js`. Before this change it ran only manually and on feature-branch pushes, with no pull-request/main trigger and no `ai.js` path. The vendor workflow on `work/prax-foundation` now limits its target to that branch through both a single-choice dispatch input and runtime validation. Repository-level token permission is read-only, with `contents: write` granted only to the vendor job. The `main` copy remains unchanged until a later approved merge; do not run its currently broader workflow as though these branch-only restrictions already apply there.
+
 The GitHub Pages settings endpoint was not available through the connected GitHub inspection interface, and the live Pages URL could not be fetched through the available web inspection path during this review. Therefore:
 - The Pages publishing source (branch/folder or Actions workflow) is **not confirmed**.
 - The exact commit currently served by the public URL is **not confirmed**.
@@ -126,7 +133,8 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 - [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
 - [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
-- [x] Complete the final copy-only run #72 successfully across Chromium, Firefox and WebKit.
+- [x] Complete the three browser test scripts locally in Chromium on commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`.
+- [ ] Confirm the post-fix GitHub Actions matrix across Chromium, Firefox and WebKit.
 - [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
 - [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
 - [ ] Re-run the full browser matrix after any approved changes.
@@ -137,7 +145,8 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 As of the assessment date:
 - PR #1 is open, draft, and unmerged.
-- The substantive application and regression changes passed in run #71 at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the final copy-only label change is at `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` and passed run #72 across all three engines. The report update itself is committed after that code head.
+- Pre-merge fixes are committed on `work/prax-foundation` at `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`; all three test scripts pass locally in Chromium. The post-fix GitHub matrix is still pending confirmation.
 - No merge or deployment is authorized by this report.
 - The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
+
