@@ -58,6 +58,52 @@ async function checkViewport(name, viewport) {
 
 
 
+async function checkAccessibilityBasics() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const unnamed = await page.locator(".rail button").evaluateAll(buttons =>
+    buttons.filter(button => !(button.getAttribute("aria-label") || button.textContent.trim())).map(button => button.outerHTML)
+  );
+  if (unnamed.length) throw new Error("Icon-only navigation controls have no accessible names: " + unnamed.join(" "));
+  const toast = page.locator("#toast");
+  if (await toast.getAttribute("role") !== "status" || await toast.getAttribute("aria-live") !== "polite") {
+    throw new Error("Toast region is not announced as a polite live status.");
+  }
+  const promptCalls = await page.evaluate(() => {
+    window.__praxPromptCalls = 0;
+    window.prompt = () => { window.__praxPromptCalls++; return ""; };
+    return window.__praxPromptCalls;
+  });
+  await page.locator("#addCourse").click();
+  const dialog = page.locator("#dialog");
+  if (await dialog.getAttribute("role") !== "dialog" || await dialog.getAttribute("aria-modal") !== "true" ||
+      !(await dialog.getAttribute("aria-labelledby"))) {
+    throw new Error("The course editor is not exposed as a labelled modal dialog.");
+  }
+  await page.waitForFunction(() => document.activeElement?.id === "name");
+  const labelForName = await page.locator('label').filter({ hasText: "Course name" }).getAttribute("for");
+  if (labelForName !== "name") throw new Error("The Course name label is not associated with its input.");
+  await page.locator("#submit").focus();
+  await page.keyboard.press("Tab");
+  if (await page.evaluate(() => document.activeElement?.id) !== "name") {
+    throw new Error("Tab did not wrap from the last dialog control to the first.");
+  }
+  await page.keyboard.press("Shift+Tab");
+  if (await page.evaluate(() => document.activeElement?.id) !== "submit") {
+    throw new Error("Shift+Tab did not wrap from the first dialog control to the last.");
+  }
+  await page.locator("#name").focus();
+  await page.keyboard.press("Control+K");
+  if (await page.evaluate(() => window.__praxPromptCalls) !== promptCalls) {
+    throw new Error("Quick Open shortcut hijacked typing while an input was focused.");
+  }
+  await page.keyboard.press("Escape");
+  await page.locator("#modal").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => document.activeElement?.id === "addCourse");
+  await context.close();
+}
+
 async function checkCorruptWorkspaceRecovery() {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -267,6 +313,7 @@ try {
   await checkViewport("desktop", { width: 1440, height: 900 });
   await checkViewport("mobile", { width: 390, height: 844 });
   await checkMobileWorkflow();
+  await checkAccessibilityBasics();
   await checkCorruptWorkspaceRecovery();
   await checkRecoveryCopyFailure();
   await checkSaveFailureRollback();
@@ -280,6 +327,7 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("PASS: Overview rendered on desktop and mobile.");
+console.log("PASS: icon navigation names, live toast, labelled dialog, focus trap/restore and editable-shortcut protection.");
 console.log("PASS: every registered navigation destination rendered expected content.");
 console.log("PASS: no uncaught browser runtime errors.");
 console.log("PASS: no horizontal page overflow at tested viewport sizes.");
