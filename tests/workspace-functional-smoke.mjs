@@ -1,6 +1,9 @@
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
-const browser = await chromium.launch({ headless: true });
+const browserName = process.env.PRAX_BROWSER || "chromium";
+const browserType = ({ chromium, firefox, webkit })[browserName];
+if (!browserType) throw new Error(`Unsupported PRAX_BROWSER: ${browserName}`);
+const browser = await browserType.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const errors = [];
