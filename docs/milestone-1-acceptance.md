@@ -1,0 +1,143 @@
+# Milestone 1 — Prax Core Stability Acceptance Report
+
+**Assessment date:** 2026-12-05  
+**Target branch:** `work/prax-foundation`  
+**Reviewed application/test head:** `9a999708a3afbbaab9009f7ae5f872cfd87b5c84`  
+**Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
+**Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
+
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 155 commits ahead and 2 commits behind `main`; PR metadata reports `mergeable: true`. The two main-only commits add and merge `.github/workflows/vendor-pdfjs.yml`; the workflow file has the same blob SHA on both branches. No application-code delta was found in that gap. No branch synchronization or conflict resolution was attempted.
+
+This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
+
+## 1. Executive status
+
+| Gate | Status | Evidence / outstanding work |
+|---|---|---|
+| Startup and core rendering | Pass (automated) | Playwright smoke coverage on Chromium, Firefox and WebKit |
+| Navigation and academic workflows | Pass (automated) | Course/topic, notes, objectives, revision, question bank, assessment and planner flows |
+| Responsive layout | Pass (automated emulation) | Desktop and 390×844 mobile viewport checks; real-device validation remains open |
+| Document ingestion and extraction | Pass (automated, bounded) | Synthetic DOCX/PPTX fixtures and PDF.js text-native PDF fixtures; broad real-world corpus not established |
+| Persistence and recovery | Pass (covered paths) | Invalid backup rejection, startup recovery copies, failed-save rollback, atomic IndexedDB writes and restore rollback tests |
+| Keyboard and assistive technology | **Implemented; further validation open** | Semantic names, dialog behavior, focus management, editable-shortcut protection, live announcements and form-label association implemented; regression checks added. Manual screen-reader and automated accessibility audit remain open |
+| Android device verification | **Not tested** | Requires a physical Android device and owner-run test session |
+| GitHub Pages source and served commit | **Unverified** | Pages settings endpoint and live URL could not be independently inspected in this review |
+| Owner acceptance / release approval | **Pending** | PR #1 remains draft and unmerged |
+
+## 2. Automated verification evidence
+
+The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on commit `76f1022e62031407fc8ca97362d85dd71fd2d521` across Chromium, Firefox and WebKit. The final copy-only change renamed the document-library action to **Merge backup**; [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173) also passed on `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` across Chromium, Firefox and WebKit.
+
+The workflow runs:
+- `tests/core-smoke.mjs`
+- `tests/workspace-functional-smoke.mjs`
+- `tests/pdfjs-browser-smoke.mjs`
+
+The matrix covers Chromium, Firefox and WebKit. Covered behaviors include:
+- Application startup, all registered navigation destinations, desktop and mobile-emulated viewport checks, horizontal overflow checks, and uncaught page errors.
+- Course/topic creation, notes persistence, learning objectives, four-pass revision mastery, question creation, assessment submission, planner completion, and reload persistence.
+- Workspace backup validation and restore safety, including malformed JSON, invalid schema, duplicate IDs and malformed assessment attempts.
+- Preservation of corrupt startup data in separate recovery keys, including repeated recovery copies.
+- Rollback when browser localStorage rejects a save.
+- PDF.js module/worker loading, page-level text extraction, no-text PDF handling, IndexedDB persistence and document-library backup/restore.
+- DOCX/PPTX text extraction, source locators, malformed Office input handling, and document-library backup/restore.
+- Atomic document/segment writes and rollback after aborted IndexedDB writes.
+- Extraction retry persistence safety.
+- Upload progress when `navigator.storage.persist()` never resolves; the optional permission request must not block ingestion.
+
+**Evidence boundary:** these are automated browser tests. Mobile viewport emulation is not Android Chrome testing. Synthetic Office fixtures and selected PDF fixtures do not establish compatibility with every real-world document.
+
+## 3. Keyboard and accessibility review
+
+The following issues were found in the initial review and have since been addressed in `index.html`, `app.js`, and `documents.js`. The CSS and visual layout were not changed.
+
+### Fixes implemented
+
+1. Primary icon-only navigation buttons now have explicit accessible names; the current destination is exposed with `aria-current="page"`.
+2. The application modal now has dialog semantics and a programmatic title association.
+3. Opening a dialog moves focus into it; Tab and Shift+Tab remain within it; closing with Cancel or Escape restores focus to the invoking control.
+4. Escape closes the active Prax dialog only while it is open.
+5. Ctrl/Cmd+K, Ctrl/Cmd+Z and Ctrl/Cmd+Y are ignored when focus is in an input, select, textarea, textbox or content-editable region.
+6. Toast messages use a polite live status region.
+7. Shared and inline form labels are associated with their corresponding controls.
+
+Regression coverage has been added to `tests/core-smoke.mjs`; the three-engine run #71 passed. No manual screen-reader audit or axe-based scan has yet been completed.
+
+### Keyboard behavior requiring further interactive validation
+
+- Verify Tab and Shift+Tab order across all navigation, toolbars, dynamic lists, forms, dialogs and document preview actions.
+- Verify that keyboard users can reach and activate all controls, including controls rendered after navigation or modal changes.
+- Verify focus remains visible and is not obscured by overlays or responsive layout.
+- Regression coverage currently verifies that Ctrl/Cmd+K is ignored in a focused input. Validate Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y and content-editable behavior manually and extend automated coverage where needed.
+- Verify document preview, retry, backup and restore flows with keyboard only.
+- Run automated accessibility scans and manual screen-reader checks against the implemented semantic fixes.
+
+**Visual-preservation check:** the fixes change semantics and keyboard behavior only. No CSS or layout rules were changed. Confirm focus visibility and screen-reader behavior during the remaining manual validation.
+
+## 4. Data recovery and persistence review
+
+The current automated coverage provides evidence for the following paths:
+- Malformed or invalid workspace data is validated before use. If it cannot be loaded, the original raw value is copied to a separate recovery key; if a recovery copy cannot be created, workspace writes are blocked.
+- Repeated recovery attempts use a new recovery key rather than overwriting the earlier recovery copy.
+- Invalid backup imports are rejected without changing the active workspace.
+- Failed localStorage saves roll back the in-memory edit rather than presenting an unpersisted change as saved.
+- Document records and extracted segments are committed atomically in IndexedDB.
+- Aborted document upload/restore transactions do not leave partial records or orphan segments in the tested paths.
+- Extraction retry applies new state to memory only after persistence succeeds.
+- Existing Blob-based document records remain readable through the compatibility helper after original-file storage moved to ArrayBuffer.
+
+### Document-library restore behavior
+
+Document-library backup restore now uses **merge semantics**. Each original file is fingerprinted with SHA-256 and compared using filename, MIME type and content hash. Matching files already in the library are skipped; a confirmation explains how many new files will be added and how many duplicates will be skipped. Existing library records are never replaced or deleted by this operation. The backup format remains backward-compatible because missing fingerprints are calculated from the original file bytes during restore. A repeat-restore regression test is included in the browser suite.
+
+The document-library interface now accurately states that PDF.js extracts selectable PDF text. Scanned PDFs and images still require OCR, which is not implemented.
+
+### Remaining data-risk limitations
+
+- Workspace JSON backup and document-library backup are separate exports.
+- Browser-local data is not encrypted at rest, does not sync across devices, and can be cleared by the browser or user.
+- The document-library portable backup has a 20 MB total original-file cap.
+- Users must keep backups outside the browser profile and verify that they can restore them.
+- This review did not conduct destructive testing against every browser storage quota, private-browsing mode, browser profile reset, device loss, or storage corruption scenario.
+
+## 5. Functional and document-intelligence limitations
+
+- Scanned PDFs and images require OCR; OCR is not implemented.
+- DOCX/PPTX extraction is text-focused, not full-fidelity rendering. Comments, tracked changes, speaker notes, SmartArt, chart labels and image text are not covered by the current reader.
+- Password-protected and ZIP64 Office archives are not supported by the lightweight reader.
+- Local AI requires a separately installed compatible model server. Structured, provenance-backed generated learning objects and a review-and-approve workflow are not implemented.
+- No account system, server database, secure multi-device vault, cloud sync, or native desktop/mobile package is included.
+- Assessment percentage is an answer-completion score; automatic correctness marking for written responses is not implemented.
+- Background reminders and push notifications are not implemented.
+
+These are product-scope limitations, not claims of test failure. They must remain visible in release communication.
+
+## 6. Deployment verification
+
+The repository's current `main` head is `26031e15cfc5e2c40f5c928790af984021dc1684`. The feature branch contains the application entry point that loads the document-library, Office extraction, PDF.js and AI scripts. The previously inspected `main` entry point did not include those script references.
+
+The GitHub Pages settings endpoint was not available through the connected GitHub inspection interface, and the live Pages URL could not be fetched through the available web inspection path during this review. Therefore:
+- The Pages publishing source (branch/folder or Actions workflow) is **not confirmed**.
+- The exact commit currently served by the public URL is **not confirmed**.
+- Do not claim that the feature branch is deployed.
+- Do not merge or publish merely to resolve this uncertainty. First verify the Pages source and served build, then obtain explicit owner approval for any release action.
+
+## 7. Required actions before Milestone 1 acceptance
+
+- [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
+- [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
+- [x] Complete the final copy-only run #72 successfully across Chromium, Firefox and WebKit.
+- [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
+- [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
+- [ ] Re-run the full browser matrix after any approved changes.
+- [ ] Review all known product limitations and decide which are acceptable for the intended release.
+- [ ] Obtain explicit owner acceptance before marking the milestone accepted, converting the PR from draft, merging, or deploying.
+
+## 8. Release control
+
+As of the assessment date:
+- PR #1 is open, draft, and unmerged.
+- The substantive application and regression changes passed in run #71 at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the final copy-only label change is at `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` and passed run #72 across all three engines. The report update itself is committed after that code head.
+- No merge or deployment is authorized by this report.
+- The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
+- Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.

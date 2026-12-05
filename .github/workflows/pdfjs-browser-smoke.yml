@@ -1,0 +1,78 @@
+name: Prax core and document browser smoke tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/prax-foundation
+    paths:
+      - "app.js"
+      - "styles.css"
+      - "pdf.js"
+      - "documents.js"
+      - "ooxml.js"
+      - "index.html"
+      - "vendor/pdfjs/**"
+      - "tests/**"
+      - ".github/workflows/pdfjs-browser-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfjs-browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+
+      - name: Install browser engine
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/prax-http.log 2>&1 &
+          echo $! > /tmp/prax-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/prax-http.log
+          exit 1
+
+      - name: Test core startup, navigation and responsive layout
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
+        run: node tests/core-smoke.mjs
+
+      - name: Test course, topic, revision, assessment and planner workflows
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
+        run: node tests/workspace-functional-smoke.mjs
+
+      - name: Generate DOCX and PPTX test fixtures
+        run: python3 tests/create-office-fixtures.py
+
+      - name: Test Office and PDF extraction, source locators and IndexedDB persistence
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
+        run: node tests/pdfjs-browser-smoke.mjs
