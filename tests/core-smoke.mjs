@@ -123,6 +123,44 @@ async function checkCorruptWorkspaceRecovery() {
   await repeatedContext.close();
 }
 
+async function checkRecoveryCopyFailure() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const corrupt = "{ recovery storage is unavailable";
+  await page.addInitScript(value => {
+    localStorage.setItem("prax.workbench.v03", value);
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, storedValue) {
+      if (key.startsWith("prax.workbench.v03.recovery")) {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      }
+      return original.call(this, key, storedValue);
+    };
+  }, corrupt);
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const afterStartup = await page.evaluate(() => ({
+    primary: localStorage.getItem("prax.workbench.v03"),
+    recovery: localStorage.getItem("prax.workbench.v03.recovery")
+  }));
+  if (afterStartup.primary !== corrupt || afterStartup.recovery !== null) {
+    throw new Error("Startup changed the original workspace when its recovery copy could not be written.");
+  }
+  await page.locator("#homeAdd").click();
+  await page.locator("#name").fill("Must Remain Paused");
+  await page.locator("#code").fill("MRP101");
+  await page.locator("#submit").click();
+  const afterEdit = await page.evaluate(() => ({
+    primary: localStorage.getItem("prax.workbench.v03"),
+    recovery: localStorage.getItem("prax.workbench.v03.recovery")
+  }));
+  if (afterEdit.primary !== corrupt || afterEdit.recovery !== null ||
+      !(await page.locator("#modal").isVisible()) ||
+      !(await page.locator("#toast").textContent()).includes("edits are paused to protect")) {
+    throw new Error("Workspace edits were not paused after recovery-copy creation failed.");
+  }
+  await context.close();
+}
+
 async function checkSaveFailureRollback() {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -230,6 +268,7 @@ try {
   await checkViewport("mobile", { width: 390, height: 844 });
   await checkMobileWorkflow();
   await checkCorruptWorkspaceRecovery();
+  await checkRecoveryCopyFailure();
   await checkSaveFailureRollback();
 } finally {
   await browser.close();
@@ -245,4 +284,5 @@ console.log("PASS: every registered navigation destination rendered expected con
 console.log("PASS: no uncaught browser runtime errors.");
 console.log("PASS: no horizontal page overflow at tested viewport sizes.");
 console.log("PASS: malformed JSON and invalid-schema startup workspaces are preserved for recovery.");
+console.log("PASS: workspace edits pause when a recovery copy cannot be created.");
 console.log("PASS: failed local-storage writes do not close dialogs or leave unpersisted edits in the workspace.");
