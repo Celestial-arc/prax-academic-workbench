@@ -172,7 +172,7 @@ async function checkSaveFailureRollback() {
 async function checkMobileWorkflow() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
-    isMobile: true,
+    isMobile: browserName !== "firefox",
     hasTouch: true
   });
   const page = await context.newPage();
