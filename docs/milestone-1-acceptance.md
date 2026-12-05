@@ -57,15 +57,16 @@ A static review of `index.html`, `app.js`, and `documents.js` found the followin
 2. **The application modal is not exposed as a complete dialog.** The modal container has no `role="dialog"`, `aria-modal="true"`, or programmatic association with its title.
 3. **Modal focus management is missing.** Opening the modal does not move focus into it; focus is not trapped while open; closing it does not restore focus to the invoking control.
 4. **Escape closes the modal globally.** The document-level key handler hides the modal on Escape without checking whether it is open or whether another nested interaction owns the key.
-5. **Toast messages have no live-region semantics.** Updates to the toast are not explicitly announced using an appropriate live region.
-6. **Some dynamic form controls rely on placeholders or visual context.** Each control should have a programmatically associated label; placeholders alone are insufficient.
+5. **Global shortcuts do not account for editable controls.** Ctrl/Cmd+K, Ctrl/Cmd+Z and Ctrl/Cmd+Y are handled at the document level without excluding inputs, textareas or content-editable regions. This can interfere with normal typing, text undo/redo and expected editor behavior.
+6. **Toast messages have no live-region semantics.** Updates to the toast are not explicitly announced using an appropriate live region.
+7. **Some dynamic form controls are not programmatically associated with labels.** The shared `field()` helper renders a `<label>` without a matching `for` attribute, and several inline labels precede controls without wrapping or association. Placeholders alone are insufficient.
 
 ### Keyboard behavior requiring further interactive validation
 
 - Verify Tab and Shift+Tab order across all navigation, toolbars, dynamic lists, forms, dialogs and document preview actions.
 - Verify that keyboard users can reach and activate all controls, including controls rendered after navigation or modal changes.
 - Verify focus remains visible and is not obscured by overlays or responsive layout.
-- Verify Ctrl/Cmd+K, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y and Escape do not hijack typing in editable controls or conflict with browser/assistive-technology shortcuts.
+- Verify Ctrl/Cmd+K, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y and Escape do not hijack typing in editable controls or conflict with browser/assistive-technology shortcuts; add regression coverage for focused inputs and textareas.
 - Verify document preview, retry, backup and restore flows with keyboard only.
 - Run automated accessibility scans and manual screen-reader checks after the owner approves semantic fixes.
 
