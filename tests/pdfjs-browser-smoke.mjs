@@ -137,6 +137,41 @@ try {
   await page.locator("#docPreviewClose").click();
   console.log("PASS: valid ZIP with malformed Office XML fails safely and preserves the original.");
 
+  await page.evaluate(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(...args) {
+      const request = originalPut.apply(this, args);
+      if (this.name === "segments") {
+        IDBObjectStore.prototype.put = originalPut;
+        this.transaction.abort();
+      }
+      return request;
+    };
+  });
+  await page.locator("#docFiles").setInputFiles({
+    name: "prax-atomic-abort.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("# Atomic storage test\\nThis text must not be orphaned.")
+  });
+  await page.waitForTimeout(250);
+  const atomicState = await page.evaluate(async () => await new Promise((resolve, reject) => {
+    const request = indexedDB.open("prax.documents.v1", 2);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(["documents", "segments"], "readonly");
+      const docs = tx.objectStore("documents").getAll();
+      const segments = tx.objectStore("segments").getAll();
+      tx.oncomplete = () => resolve({ document: docs.result.some(item => item.name === "prax-atomic-abort.txt"), segments: segments.result.filter(item => item.documentId && docs.result.some(doc => doc.id === item.documentId && doc.name === "prax-atomic-abort.txt")).length });
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  if (atomicState.document || atomicState.segments !== 0) {
+    throw new Error("An aborted document-library write left a partial record: " + JSON.stringify(atomicState));
+  }
+  console.log("PASS: aborted document + segment transaction leaves no partial library record.");
+
+
   await page.locator("#docFiles").setInputFiles({
     name: "prax-two-page-smoke.pdf",
     mimeType: "application/pdf",
