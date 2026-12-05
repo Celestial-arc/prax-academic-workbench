@@ -26,7 +26,7 @@ This report records the release-readiness evidence currently available. A passin
 
 ## 2. Automated verification evidence
 
-The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on commit `76f1022e62031407fc8ca97362d85dd71fd2d521` across Chromium, Firefox and WebKit. A final copy-only change renamed the document-library action to **Merge backup**; that latest head is being rechecked in [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173).
+The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on commit `76f1022e62031407fc8ca97362d85dd71fd2d521` across Chromium, Firefox and WebKit. The final copy-only change renamed the document-library action to **Merge backup**; [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173) also passed on `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` across Chromium, Firefox and WebKit.
 
 The workflow runs:
 - `tests/core-smoke.mjs`
@@ -126,7 +126,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 - [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
 - [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
-- [ ] Confirm the final copy-only run #72 completes successfully; investigate and correct any failures before acceptance.
+- [x] Complete the final copy-only run #72 successfully across Chromium, Firefox and WebKit.
 - [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
 - [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
 - [ ] Re-run the full browser matrix after any approved changes.
@@ -137,7 +137,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 As of the assessment date:
 - PR #1 is open, draft, and unmerged.
-- The substantive application and regression changes passed in run #71 at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the final copy-only label change is at `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` and is being rechecked in run #72. The report update itself is committed after that code head.
+- The substantive application and regression changes passed in run #71 at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the final copy-only label change is at `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` and passed run #72 across all three engines. The report update itself is committed after that code head.
 - No merge or deployment is authorized by this report.
 - The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
