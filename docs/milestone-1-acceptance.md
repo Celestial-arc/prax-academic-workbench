@@ -68,9 +68,9 @@ Regression coverage has been added to `tests/core-smoke.mjs`. The test matrix is
 - Verify Tab and Shift+Tab order across all navigation, toolbars, dynamic lists, forms, dialogs and document preview actions.
 - Verify that keyboard users can reach and activate all controls, including controls rendered after navigation or modal changes.
 - Verify focus remains visible and is not obscured by overlays or responsive layout.
-- Verify Ctrl/Cmd+K, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y and Escape do not hijack typing in editable controls or conflict with browser/assistive-technology shortcuts; add regression coverage for focused inputs and textareas.
+- Regression coverage currently verifies that Ctrl/Cmd+K is ignored in a focused input. Validate Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y and content-editable behavior manually and extend automated coverage where needed.
 - Verify document preview, retry, backup and restore flows with keyboard only.
-- Run automated accessibility scans and manual screen-reader checks after the owner approves semantic fixes.
+- Run automated accessibility scans and manual screen-reader checks against the implemented semantic fixes.
 
 **Visual-preservation check:** the fixes change semantics and keyboard behavior only. No CSS or layout rules were changed. Confirm focus visibility and screen-reader behavior during the remaining manual validation.
 
