@@ -2,11 +2,11 @@
 
 **Assessment date:** 2026-12-05  
 **Target branch:** `work/prax-foundation`  
-**Reviewed application/test head:** `76f1022e62031407fc8ca97362d85dd71fd2d521`  
+**Reviewed application/test head:** `9a999708a3afbbaab9009f7ae5f872cfd87b5c84`  
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
-**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 150 commits ahead and 2 commits behind `main`; PR metadata reports `mergeable: true`. The two main-only commits add and merge `.github/workflows/vendor-pdfjs.yml`; the workflow file has the same blob SHA on both branches. No application-code delta was found in that gap. No branch synchronization or conflict resolution was attempted.
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 155 commits ahead and 2 commits behind `main`; PR metadata reports `mergeable: true`. The two main-only commits add and merge `.github/workflows/vendor-pdfjs.yml`; the workflow file has the same blob SHA on both branches. No application-code delta was found in that gap. No branch synchronization or conflict resolution was attempted.
 
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
@@ -26,7 +26,7 @@ This report records the release-readiness evidence currently available. A passin
 
 ## 2. Automated verification evidence
 
-The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, is queued in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) for commit `76f1022e62031407fc8ca97362d85dd71fd2d521`. Do not treat the new checks as passed until that run completes successfully.
+The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on commit `76f1022e62031407fc8ca97362d85dd71fd2d521` across Chromium, Firefox and WebKit. A final copy-only change renamed the document-library action to **Merge backup**; that latest head is being rechecked in [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173).
 
 The workflow runs:
 - `tests/core-smoke.mjs`
@@ -61,7 +61,7 @@ The following issues were found in the initial review and have since been addres
 6. Toast messages use a polite live status region.
 7. Shared and inline form labels are associated with their corresponding controls.
 
-Regression coverage has been added to `tests/core-smoke.mjs`. The test matrix is pending in run #71; no manual screen-reader audit or axe-based scan has yet been completed.
+Regression coverage has been added to `tests/core-smoke.mjs`; the three-engine run #71 passed. No manual screen-reader audit or axe-based scan has yet been completed.
 
 ### Keyboard behavior requiring further interactive validation
 
@@ -126,7 +126,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 - [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
 - [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
-- [ ] Complete the queued three-engine run #71 successfully; investigate and correct any failures before acceptance.
+- [ ] Confirm the final copy-only run #72 completes successfully; investigate and correct any failures before acceptance.
 - [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
 - [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
 - [ ] Re-run the full browser matrix after any approved changes.
@@ -137,7 +137,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 As of the assessment date:
 - PR #1 is open, draft, and unmerged.
-- The application/test changes reviewed for this report are at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the report update itself is committed after that code head.
+- The substantive application and regression changes passed in run #71 at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the final copy-only label change is at `9a999708a3afbbaab9009f7ae5f872cfd87b5c84` and is being rechecked in run #72. The report update itself is committed after that code head.
 - No merge or deployment is authorized by this report.
 - The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
