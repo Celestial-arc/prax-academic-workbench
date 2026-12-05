@@ -99,6 +99,25 @@ async function checkCorruptWorkspaceRecovery() {
     throw new Error("Structurally invalid startup workspace was not preserved in recovery storage.");
   }
   await schemaContext.close();
+
+  const repeatedContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const repeatedPage = await repeatedContext.newPage();
+  const previousRecovery = "previous recovery copy must remain intact";
+  const secondCorrupt = "{ a different damaged workspace";
+  await repeatedPage.addInitScript(({ previousRecovery, secondCorrupt }) => {
+    localStorage.setItem("prax.workbench.v03", secondCorrupt);
+    localStorage.setItem("prax.workbench.v03.recovery", previousRecovery);
+  }, { previousRecovery, secondCorrupt });
+  await repeatedPage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const repeatedStorage = await repeatedPage.evaluate(() => ({
+    first: localStorage.getItem("prax.workbench.v03.recovery"),
+    second: localStorage.getItem("prax.workbench.v03.recovery.2"),
+    primary: localStorage.getItem("prax.workbench.v03")
+  }));
+  if (repeatedStorage.first !== previousRecovery || repeatedStorage.second !== secondCorrupt || repeatedStorage.primary !== secondCorrupt) {
+    throw new Error("A later invalid startup workspace overwrote an earlier recovery copy or was not preserved separately.");
+  }
+  await repeatedContext.close();
 }
 
 async function checkSaveFailureRollback() {
@@ -125,6 +144,26 @@ async function checkSaveFailureRollback() {
     throw new Error("A failed save left an unpersisted edit visible or changed stored workspace data.");
   }
   await context.close();
+
+  const directContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const directPage = await directContext.newPage();
+  await directPage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  const directBefore = await directPage.evaluate(() => localStorage.getItem("prax.workbench.v03"));
+  await directPage.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "prax.workbench.v03") throw new DOMException("Quota exceeded", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await directPage.locator('[data-view="revision"]').click();
+  await directPage.locator('[data-pass="t1:0"]').click();
+  const directAfter = await directPage.evaluate(() => localStorage.getItem("prax.workbench.v03"));
+  const directProgress = await directPage.locator(".pass, #view").first().innerText();
+  if (directAfter !== directBefore || !(await directPage.locator("#view").innerText()).includes("0/4")) {
+    throw new Error("A failed direct workspace save left an unpersisted revision change in memory or storage.");
+  }
+  await directContext.close();
 }
 
 async function checkMobileWorkflow() {
