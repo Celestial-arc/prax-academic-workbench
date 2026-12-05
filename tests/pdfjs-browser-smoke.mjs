@@ -63,6 +63,8 @@ try {
   await page.goto(baseURL, { waitUntil: "networkidle" });
   await page.locator('[data-view="documents"]').click();
 
+  await page.evaluate(() => { if (navigator.storage && typeof navigator.storage.persist === "function") Object.defineProperty(navigator.storage, "persist", { configurable: true, value: () => new Promise(() => {}) }); });
+
   await page.locator("#docFiles").setInputFiles([
     {
       name: "prax-office-smoke.docx",
