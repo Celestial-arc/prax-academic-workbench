@@ -295,6 +295,45 @@ try {
   }
   await restoreContext.close();
 
+  const abortRestoreContext = await browser.newContext();
+  const abortRestorePage = await abortRestoreContext.newPage();
+  await abortRestorePage.goto(baseURL, { waitUntil: "networkidle" });
+  await abortRestorePage.locator('[data-view="documents"]').click();
+  await abortRestorePage.evaluate(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(...args) {
+      const request = originalPut.apply(this, args);
+      if (this.name === "segments") {
+        IDBObjectStore.prototype.put = originalPut;
+        this.transaction.abort();
+      }
+      return request;
+    };
+  });
+  await abortRestorePage.locator("#docBackupFile").setInputFiles({
+    name: "prax-aborted-restore.json",
+    mimeType: "application/json",
+    buffer: backupBuffer
+  });
+  await abortRestorePage.waitForTimeout(250);
+  const abortedRestoreState = await abortRestorePage.evaluate(async () => await new Promise((resolve, reject) => {
+    const request = indexedDB.open("prax.documents.v1", 2);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(["documents", "segments"], "readonly");
+      const docs = tx.objectStore("documents").getAll();
+      const segments = tx.objectStore("segments").getAll();
+      tx.oncomplete = () => resolve({ documents: docs.result.length, segments: segments.result.length });
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  if (abortedRestoreState.documents !== 0 || abortedRestoreState.segments !== 0) {
+    throw new Error("An aborted backup restore left partial documents or segments: " + JSON.stringify(abortedRestoreState));
+  }
+  await abortRestoreContext.close();
+  console.log("PASS: aborted document-library restore leaves the existing library unchanged.");
+
   console.log("PASS: DOCX and PPTX source segments survive document-library backup and restore.");
   console.log("PASS: local PDF.js module and worker loaded in Chromium.");
   console.log("PASS: two-page PDF extracted into Page 1 and Page 2 source segments.");
