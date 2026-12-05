@@ -6,7 +6,7 @@
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
-**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. After this report update, GitHub compare reports the feature branch is 159 commits ahead and 2 commits behind `main` (main head `26031e15cfc5e2c40f5c928790af984021dc1684`; merge base `2fa5079164a3d4bd09828216652ce8a3ac1acdb0`). The two main-only commits add `.github/workflows/vendor-pdfjs.yml`; its baseline blob is identical on both branches, and the gap contains no application-code changes. PR #1 remains open, draft and unmerged. No branch synchronization or conflict resolution was attempted.
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. After this report update, GitHub compare reports the feature branch is 160 commits ahead and 2 commits behind `main` (main head `26031e15cfc5e2c40f5c928790af984021dc1684`; merge base `2fa5079164a3d4bd09828216652ce8a3ac1acdb0`). The two main-only commits add `.github/workflows/vendor-pdfjs.yml`; its baseline blob is identical on both branches, and the gap contains no application-code changes. PR #1 remains open, draft and unmerged. No branch synchronization or conflict resolution was attempted.
 
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
@@ -149,4 +149,3 @@ As of the assessment date:
 - No merge or deployment is authorized by this report.
 - The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
-
