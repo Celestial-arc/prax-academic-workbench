@@ -245,6 +245,7 @@ try {
   for await (const chunk of backupStream) backupChunks.push(chunk);
   const backupBuffer = Buffer.concat(backupChunks);
   const backupData = JSON.parse(backupBuffer.toString("utf8"));
+  if (!backupData.documents.every(document => /^[a-f0-9]{64}$/.test(document.contentHash || ""))) throw new Error("Portable backup did not include SHA-256 content fingerprints for every original file.");
   console.log("BACKUP DIAGNOSTIC:", JSON.stringify(backupData.documents.map(d => ({ name: d.name, extractedTextLength: (d.extractedText || "").length, segmentCount: d.segmentCount, actualSegments: Array.isArray(d.segments) ? d.segments.length : null }))));
 
   const restoreContext = await browser.newContext();
@@ -305,6 +306,13 @@ try {
   await restoredInvalidXmlRow.waitFor({ state: "visible", timeout: 15000 });
   if (!(await restoredInvalidXmlRow.innerText()).includes("Extraction failed")) {
     throw new Error("Backup restore did not preserve the malformed XML document failure state.");
+  }
+  const rowCountBeforeDuplicateRestore = await restorePage.locator("#documentRows .prax-doc-row").count();
+  await restorePage.locator("#docBackupFile").setInputFiles({ name: "prax-document-library-backup-again.json", mimeType: "application/json", buffer: backupBuffer });
+  await restorePage.waitForFunction(count => document.querySelectorAll("#documentRows .prax-doc-row").length === count, rowCountBeforeDuplicateRestore);
+  const rowCountAfterDuplicateRestore = await restorePage.locator("#documentRows .prax-doc-row").count();
+  if (rowCountAfterDuplicateRestore !== rowCountBeforeDuplicateRestore || !(await restorePage.locator("#toast").innerText()).includes("already contains every file")) {
+    throw new Error("Restoring the same library backup twice created duplicates or failed to report the no-op merge.");
   }
   await restoreContext.close();
 
