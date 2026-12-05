@@ -24,7 +24,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  chromium-smoke:
+  browser-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -39,8 +43,8 @@ jobs:
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.56.1
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install browser engine
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Start local static server
         run: |
@@ -56,13 +60,19 @@ jobs:
           exit 1
 
       - name: Test core startup, navigation and responsive layout
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
         run: node tests/core-smoke.mjs
 
       - name: Test course, topic, revision, assessment and planner workflows
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
         run: node tests/workspace-functional-smoke.mjs
 
       - name: Generate DOCX and PPTX test fixtures
         run: python3 tests/create-office-fixtures.py
 
       - name: Test Office and PDF extraction, source locators and IndexedDB persistence
+        env:
+          PRAX_BROWSER: ${{ matrix.browser }}
         run: node tests/pdfjs-browser-smoke.mjs
