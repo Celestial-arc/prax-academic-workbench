@@ -2,11 +2,11 @@
 
 **Assessment date:** 2026-12-05  
 **Target branch:** `work/prax-foundation`  
-**Reviewed head:** `e6ac74c212af3f69ee707a25823dd10fd650847d`  
+**Reviewed application/test head:** `76f1022e62031407fc8ca97362d85dd71fd2d521`  
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
-**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 141 commits ahead and 2 commits behind `main`; PR metadata currently reports `mergeable: false`. The two-commit integration gap must be investigated before merge readiness. No branch synchronization or conflict resolution was attempted in this review.
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. GitHub compare reports the feature branch is 150 commits ahead and 2 commits behind `main`; PR metadata reports `mergeable: true`. The two main-only commits add and merge `.github/workflows/vendor-pdfjs.yml`; the workflow file has the same blob SHA on both branches. No application-code delta was found in that gap. No branch synchronization or conflict resolution was attempted.
 
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
@@ -19,14 +19,14 @@ This report records the release-readiness evidence currently available. A passin
 | Responsive layout | Pass (automated emulation) | Desktop and 390×844 mobile viewport checks; real-device validation remains open |
 | Document ingestion and extraction | Pass (automated, bounded) | Synthetic DOCX/PPTX fixtures and PDF.js text-native PDF fixtures; broad real-world corpus not established |
 | Persistence and recovery | Pass (covered paths) | Invalid backup rejection, startup recovery copies, failed-save rollback, atomic IndexedDB writes and restore rollback tests |
-| Keyboard and assistive technology | **Open** | Static source review found missing accessible names and modal focus/dialog behavior |
+| Keyboard and assistive technology | **Implemented; further validation open** | Semantic names, dialog behavior, focus management, editable-shortcut protection, live announcements and form-label association implemented; regression checks added. Manual screen-reader and automated accessibility audit remain open |
 | Android device verification | **Not tested** | Requires a physical Android device and owner-run test session |
 | GitHub Pages source and served commit | **Unverified** | Pages settings endpoint and live URL could not be independently inspected in this review |
 | Owner acceptance / release approval | **Pending** | PR #1 remains draft and unmerged |
 
 ## 2. Automated verification evidence
 
-The latest recorded three-engine run is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on the reviewed head SHA above. Its conclusion is **success**.
+The last completed three-engine run before these fixes is [GitHub Actions run #47494122988](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47494122988), on commit `73758259b97162d95f20df8690655dd469a4fd50`; its conclusion is **success**. The updated regression suite, including the new accessibility and duplicate-restore checks, is queued in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) for commit `76f1022e62031407fc8ca97362d85dd71fd2d521`. Do not treat the new checks as passed until that run completes successfully.
 
 The workflow runs:
 - `tests/core-smoke.mjs`
@@ -49,17 +49,19 @@ The matrix covers Chromium, Firefox and WebKit. Covered behaviors include:
 
 ## 3. Keyboard and accessibility review
 
-A static review of `index.html`, `app.js`, and `documents.js` found the following issues. No source or visual changes were made during this review.
+The following issues were found in the initial review and have since been addressed in `index.html`, `app.js`, and `documents.js`. The CSS and visual layout were not changed.
 
-### Confirmed findings
+### Fixes implemented
 
-1. **Icon-only primary navigation controls have no accessible names.** Several navigation buttons contain only glyphs. The document and trash controls have title attributes, but title-only naming is not a reliable substitute for explicit accessible names across assistive technologies.
-2. **The application modal is not exposed as a complete dialog.** The modal container has no `role="dialog"`, `aria-modal="true"`, or programmatic association with its title.
-3. **Modal focus management is missing.** Opening the modal does not move focus into it; focus is not trapped while open; closing it does not restore focus to the invoking control.
-4. **Escape closes the modal globally.** The document-level key handler hides the modal on Escape without checking whether it is open or whether another nested interaction owns the key.
-5. **Global shortcuts do not account for editable controls.** Ctrl/Cmd+K, Ctrl/Cmd+Z and Ctrl/Cmd+Y are handled at the document level without excluding inputs, textareas or content-editable regions. This can interfere with normal typing, text undo/redo and expected editor behavior.
-6. **Toast messages have no live-region semantics.** Updates to the toast are not explicitly announced using an appropriate live region.
-7. **Some dynamic form controls are not programmatically associated with labels.** The shared `field()` helper renders a `<label>` without a matching `for` attribute, and several inline labels precede controls without wrapping or association. Placeholders alone are insufficient.
+1. Primary icon-only navigation buttons now have explicit accessible names; the current destination is exposed with `aria-current="page"`.
+2. The application modal now has dialog semantics and a programmatic title association.
+3. Opening a dialog moves focus into it; Tab and Shift+Tab remain within it; closing with Cancel or Escape restores focus to the invoking control.
+4. Escape closes the active Prax dialog only while it is open.
+5. Ctrl/Cmd+K, Ctrl/Cmd+Z and Ctrl/Cmd+Y are ignored when focus is in an input, select, textarea, textbox or content-editable region.
+6. Toast messages use a polite live status region.
+7. Shared and inline form labels are associated with their corresponding controls.
+
+Regression coverage has been added to `tests/core-smoke.mjs`. The test matrix is pending in run #71; no manual screen-reader audit or axe-based scan has yet been completed.
 
 ### Keyboard behavior requiring further interactive validation
 
@@ -70,7 +72,7 @@ A static review of `index.html`, `app.js`, and `documents.js` found the followin
 - Verify document preview, retry, backup and restore flows with keyboard only.
 - Run automated accessibility scans and manual screen-reader checks after the owner approves semantic fixes.
 
-**Owner decision required:** the findings can be addressed without changing the visual design, but they do change markup and interaction behavior. Do not implement these changes until the owner authorizes them. Preserve the existing UI.
+**Visual-preservation check:** the fixes change semantics and keyboard behavior only. No CSS or layout rules were changed. Confirm focus visibility and screen-reader behavior during the remaining manual validation.
 
 ## 4. Data recovery and persistence review
 
@@ -83,6 +85,12 @@ The current automated coverage provides evidence for the following paths:
 - Aborted document upload/restore transactions do not leave partial records or orphan segments in the tested paths.
 - Extraction retry applies new state to memory only after persistence succeeds.
 - Existing Blob-based document records remain readable through the compatibility helper after original-file storage moved to ArrayBuffer.
+
+### Document-library restore behavior
+
+Document-library backup restore now uses **merge semantics**. Each original file is fingerprinted with SHA-256 and compared using filename, MIME type and content hash. Matching files already in the library are skipped; a confirmation explains how many new files will be added and how many duplicates will be skipped. Existing library records are never replaced or deleted by this operation. The backup format remains backward-compatible because missing fingerprints are calculated from the original file bytes during restore. A repeat-restore regression test is included in the browser suite.
+
+The document-library interface now accurately states that PDF.js extracts selectable PDF text. Scanned PDFs and images still require OCR, which is not implemented.
 
 ### Remaining data-risk limitations
 
@@ -118,8 +126,8 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 - [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
 - [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
-- [ ] Owner reviews and authorizes the proposed semantic accessibility fixes; then implement and test keyboard/focus behavior without visual redesign.
-- [ ] Run automated accessibility checks and manual keyboard/screen-reader checks after fixes.
+- [ ] Complete the queued three-engine run #71 successfully; investigate and correct any failures before acceptance.
+- [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
 - [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
 - [ ] Re-run the full browser matrix after any approved changes.
 - [ ] Review all known product limitations and decide which are acceptable for the intended release.
@@ -129,7 +137,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 As of the assessment date:
 - PR #1 is open, draft, and unmerged.
-- The reviewed feature-branch head is `e6ac74c212af3f69ee707a25823dd10fd650847d`.
+- The application/test changes reviewed for this report are at `76f1022e62031407fc8ca97362d85dd71fd2d521`; the report update itself is committed after that code head.
 - No merge or deployment is authorized by this report.
-- The existing visual design is to remain unchanged.
+- The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
