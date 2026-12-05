@@ -1,6 +1,9 @@
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
-const browser = await chromium.launch({ headless: true });
+const browserName = process.env.PRAX_BROWSER || "chromium";
+const browserType = ({ chromium, firefox, webkit })[browserName];
+if (!browserType) throw new Error(`Unsupported PRAX_BROWSER: ${browserName}`);
+const browser = await browserType.launch({ headless: true });
 const failures = [];
 const expectedViews = {
   home: "Good work starts with a clear view.",
