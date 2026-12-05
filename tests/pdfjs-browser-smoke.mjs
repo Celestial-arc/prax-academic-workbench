@@ -8,7 +8,9 @@ if (!browserType) throw new Error(`Unsupported PRAX_BROWSER: ${browserName}`);
 const browser = await browserType.launch({ headless: true });
 const page = await browser.newPage();
 const failures = [];
+const browserDiagnostics = [];
 page.on("pageerror", error => failures.push(error.message));
+page.on("console", message => { if (message.type() === "error") browserDiagnostics.push(message.text()); });
 
 function makeTwoPagePdf() {
   const objects = [];
@@ -75,7 +77,11 @@ try {
   ]);
 
   const docxRow = page.locator("#documentRows .prax-doc-row").filter({ hasText: "prax-office-smoke.docx" });
-  await docxRow.waitFor({ state: "visible", timeout: 30000 });
+  try {
+    await docxRow.waitFor({ state: "visible", timeout: 30000 });
+  } catch (error) {
+    throw new Error("DOCX upload did not create a visible library row. Summary: " + await page.locator("#docSummary").innerText() + "; rows: " + await page.locator("#documentRows").innerText() + "; console: " + browserDiagnostics.join(" | ") + "; cause: " + error.message);
+  }
   if (!(await docxRow.innerText()).includes("5 source segments")) {
     throw new Error("DOCX did not produce the expected three paragraph/heading segments: " + await docxRow.innerText());
   }
