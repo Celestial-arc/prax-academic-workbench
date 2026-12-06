@@ -1,12 +1,12 @@
 # Milestone 1 — Prax Core Stability Acceptance Report
 
-**Assessment date:** 2026-12-05  
+**Assessment date:** 2026-12-06<br>
 **Target branch:** `work/prax-foundation`  
-**Reviewed application/test head:** `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`<br>
+**Reviewed application/test head:** `98dc358ba22a042c92721fcdea3bc52e3e23f252`<br>
 **Pull request:** [#1 — Prax foundation](https://github.com/Celestial-arc/prax-academic-workbench/pull/1)  
 **Decision:** **Not accepted for release — evidence and owner actions remain outstanding.**
 
-**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. After this report update, GitHub compare reports the feature branch is 160 commits ahead and 2 commits behind `main` (main head `26031e15cfc5e2c40f5c928790af984021dc1684`; merge base `2fa5079164a3d4bd09828216652ce8a3ac1acdb0`). The two main-only commits add `.github/workflows/vendor-pdfjs.yml`; its baseline blob is identical on both branches, and the gap contains no application-code changes. PR #1 remains open, draft and unmerged. No branch synchronization or conflict resolution was attempted.
+**Branch relationship at review:** `main` and `work/prax-foundation` are diverged. At reviewed code head `98dc358ba22a042c92721fcdea3bc52e3e23f252`, GitHub compare reports the feature branch is 161 commits ahead and 2 commits behind `main` (main head `26031e15cfc5e2c40f5c928790af984021dc1684`; merge base `2fa5079164a3d4bd09828216652ce8a3ac1acdb0`). The two main-only commits add `.github/workflows/vendor-pdfjs.yml`; its baseline blob is identical on both branches, and the gap contains no application-code changes. This report update adds one documentation-only commit after the reviewed code head. PR #1 remains open, draft and unmerged. No branch synchronization or conflict resolution was attempted.
 
 This report records the release-readiness evidence currently available. A passing automated test matrix is not equivalent to full device, deployment, accessibility, security, or owner acceptance.
 
@@ -14,14 +14,14 @@ This report records the release-readiness evidence currently available. A passin
 
 | Gate | Status | Evidence / outstanding work |
 |---|---|---|
-| Startup and core rendering | Pass (automated) | Playwright smoke coverage on Chromium, Firefox and WebKit |
+| Latest post-fix browser matrix | **Firefox passes; Chromium and WebKit fail** | GitHub Actions run #74 on the reviewed head: Chromium timed out finding the created course in the mobile topic picker; WebKit failed the malformed-workspace recovery-copy assertion. Later steps were skipped in both jobs |
 | Navigation and academic workflows | Pass (automated) | Course/topic, notes, objectives, revision, question bank, assessment and planner flows |
 | Responsive layout | Pass (automated emulation) | Desktop and 390×844 mobile viewport checks; real-device validation remains open |
 | Document ingestion and extraction | Pass (automated, bounded) | Synthetic DOCX/PPTX fixtures and PDF.js text-native PDF fixtures; broad real-world corpus not established |
 | Persistence and recovery | Pass (covered paths) | Invalid backup rejection, startup recovery copies, failed-save rollback, atomic IndexedDB writes and restore rollback tests |
 | Keyboard and assistive technology | **Implemented; further validation open** | Semantic names, dialog behavior, focus management, editable-shortcut protection, live announcements and form-label association implemented; regression checks added. Manual screen-reader and automated accessibility audit remain open |
-| Pre-merge fix regression tests | **Pass locally in Chromium** | All three browser test scripts passed on `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`; the post-fix GitHub three-engine run is not yet confirmed |
-| CI event coverage | **Updated; GitHub run pending** | Browser workflow now covers pull requests to `main`, pushes to `main` and `work/prax-foundation`, and includes `ai.js` in push path filters |
+| Pre-merge fix regression tests | **Pass locally in Chromium; partial cross-browser CI** | The AI dialog regressions pass locally in Chromium and in the GitHub Firefox/WebKit jobs; Chromium's job stops earlier in the mobile workflow |
+| CI event coverage | **Feature push verified; other event runs pending** | Run #74 was triggered by a feature-branch push and confirms `ai.js` is covered. No separate `pull_request` run was found for this head; the `main` push trigger is configured but was not exercised |
 | Android device verification | **Not tested** | Requires a physical Android device and owner-run test session |
 | GitHub Pages source and served commit | **Unverified** | Pages settings endpoint and live URL could not be independently inspected in this review |
 | Owner acceptance / release approval | **Pending** | PR #1 remains draft and unmerged |
@@ -30,7 +30,9 @@ This report records the release-readiness evidence currently available. A passin
 
 The latest completed GitHub three-engine run before these fixes is [run #72](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505391173) on `9a999708a3afbbaab9009f7ae5f872cfd87b5c84`; Chromium, Firefox and WebKit passed. The previous accessibility and duplicate-restore regression suite passed in [run #71](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47505089916) on `76f1022e62031407fc8ca97362d85dd71fd2d521`. Both runs predate commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d` and do not validate the pre-merge fixes.
 
-On commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`, all three browser test scripts passed locally in Chromium: `tests/core-smoke.mjs`, `tests/workspace-functional-smoke.mjs` and `tests/pdfjs-browser-smoke.mjs`. The local run used Playwright 1.56.1 and Node 24.22.3. Equivalent DOCX/PPTX fixtures were generated locally because the Windows Python launcher was unavailable; the checked-in Python fixture generator remains in the Ubuntu CI workflow. A post-fix GitHub matrix result across Chromium, Firefox and WebKit has not yet been confirmed.
+The first post-fix GitHub workflow is [run #74](https://github.com/Celestial-arc/prax-academic-workbench/actions/runs/47692794795), event `push`, on code head `98dc358ba22a042c92721fcdea3bc52e3e23f252`. Firefox passed the core, workspace-functional and PDF/Office smoke steps. Chromium failed in `tests/core-smoke.mjs:314`: the mobile topic dialog did not expose the newly created course to Playwright's `selectOption` call. WebKit failed in `tests/core-smoke.mjs:168`: the malformed-workspace recovery-copy check failed after a normal save. Later steps were skipped in those two jobs; the matrix is not green.
+
+On the same code head, all three browser test scripts passed locally in Chromium: `tests/core-smoke.mjs`, `tests/workspace-functional-smoke.mjs` and `tests/pdfjs-browser-smoke.mjs`. The local run used Playwright 1.56.1 and Node 24.22.3. Equivalent DOCX/PPTX fixtures were generated locally because the Windows Python launcher was unavailable; the checked-in Python fixture generator remains in the Ubuntu CI workflow. A focused WebKit run of the AI dialog focus/trap/Escape/restore regression also passed. The full Windows WebKit core suite stopped earlier at the existing main-dialog focus-restoration assertion, and local headless Firefox could not start because of a Windows graphics-compositor error; these local limitations do not replace the GitHub results in run #74.
 
 The workflow runs:
 - `tests/core-smoke.mjs`
@@ -66,7 +68,7 @@ The following issues were found in the initial review and have since been addres
 7. Shared and inline form labels are associated with their corresponding controls.
 8. The separate AI workspace dialog receives initial focus, traps Tab and Shift+Tab (including when focus is moved outside it), closes on Escape or its existing close/backdrop controls, and restores focus to the invoking control.
 
-Regression coverage for the AI dialog has been added to `tests/core-smoke.mjs`; it passed locally in Chromium on `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`. The earlier three-engine run #71 covered the previous accessibility fixes, not this AI dialog change. No manual screen-reader audit or axe-based scan has yet been completed.
+Regression coverage for the AI dialog has been added to `tests/core-smoke.mjs`. It passed locally in Chromium and in the GitHub Firefox and WebKit jobs on `98dc358ba22a042c92721fcdea3bc52e3e23f252`; the Chromium job failed earlier in the mobile workflow and did not reach these assertions. No manual screen-reader audit or axe-based scan has yet been completed.
 
 ### Keyboard behavior requiring further interactive validation
 
@@ -133,8 +135,8 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 - [ ] Owner performs the physical Android-device test sequence and records device model, Android version, browser version, viewport/orientation, results and defects.
 - [ ] Confirm GitHub Pages publishing source and the exact served commit; verify the live application loads the expected entry point and assets.
-- [x] Complete the three browser test scripts locally in Chromium on commit `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`.
-- [ ] Confirm the post-fix GitHub Actions matrix across Chromium, Firefox and WebKit.
+- [x] Complete the three browser test scripts locally in Chromium on code head `98dc358ba22a042c92721fcdea3bc52e3e23f252`.
+- [ ] Resolve the Chromium and WebKit failures in GitHub Actions run #74 and confirm a green full matrix.
 - [ ] Run an automated accessibility audit and manual keyboard/screen-reader checks after the semantic fixes.
 - [ ] Complete a documented backup/export/restore exercise on a real browser profile and verify both workspace and document-library backups independently.
 - [ ] Re-run the full browser matrix after any approved changes.
@@ -145,7 +147,7 @@ The GitHub Pages settings endpoint was not available through the connected GitHu
 
 As of the assessment date:
 - PR #1 is open, draft, and unmerged.
-- Pre-merge fixes are committed on `work/prax-foundation` at `04bd4e94e3451b18350b3ec131336ed5db7ecb9d`; all three test scripts pass locally in Chromium. The post-fix GitHub matrix is still pending confirmation.
+- Pre-merge fixes and the cross-browser AI focus-restoration correction are committed on `work/prax-foundation` at code head `98dc358ba22a042c92721fcdea3bc52e3e23f252`. All three test scripts pass locally in Chromium; GitHub Actions run #74 passes Firefox but fails Chromium and WebKit as described above.
 - No merge or deployment is authorized by this report.
 - The existing visual design is to remain unchanged; no CSS/layout changes were made for the fixes.
 - Milestone 1 is **not release-approved** until the outstanding actions above are completed and accepted.
